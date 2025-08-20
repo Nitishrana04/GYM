@@ -42,7 +42,7 @@ export function RegisterForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Create a user document in Firestore
+      // Create a user document in Firestore with a default role
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: values.username,
@@ -52,6 +52,7 @@ export function RegisterForm() {
         streak: 0,
         goal: "Not Set",
         createdAt: new Date(),
+        role: "user", // Assign default role
       });
       
       toast({

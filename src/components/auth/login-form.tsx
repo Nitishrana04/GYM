@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2 } from 'lucide-react';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
@@ -34,16 +35,36 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    
-    // Hardcoded admin check
-    if (values.email === 'nitishranajaat@gmail.com' && values.password === 'password123') {
-        router.push('/admin/dashboard');
-        return;
-    }
 
     try {
-        await signInWithEmailAndPassword(auth, values.email, values.password);
-        router.push('/dashboard');
+        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+
+        // Check for user role in Firestore
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (userDoc.exists()) {
+            const userData = userDoc.data();
+            // Designate the admin user
+            if (userData.email === 'nitishranajaat@gmail.com' && userData.role !== 'admin') {
+                await setDoc(userDocRef, { role: 'admin' }, { merge: true });
+                router.push('/admin/dashboard');
+            } else if (userData.role === 'admin') {
+                router.push('/admin/dashboard');
+            } else {
+                router.push('/dashboard');
+            }
+        } else {
+             // Fallback for users registered before role system
+            if (values.email === 'nitishranajaat@gmail.com') {
+                 await setDoc(userDocRef, { role: 'admin' }, { merge: true });
+                 router.push('/admin/dashboard');
+            } else {
+                router.push('/dashboard');
+            }
+        }
+
     } catch (error: any) {
         let errorMessage = "Invalid credentials. Please try again.";
         if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
