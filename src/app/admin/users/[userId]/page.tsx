@@ -36,8 +36,7 @@ export type DietLog = {
 };
 
 
-export default function UserProgressPage({ params }: { params: { userId: string } }) {
-  const { userId } = params;
+export default function UserProgressPage({ params: { userId } }: { params: { userId: string } }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
