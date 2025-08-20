@@ -2,36 +2,37 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if a user is the owner of the document
-    function isOwner(userId) {
-      return request.auth.uid == userId;
+    
+    // Function to check if a user is an admin
+    function isAdmin() {
+      // Check the user's role from their own user document in Firestore.
+      // Assumes the user making the request has a document in /users/{request.auth.uid}
+      // with a 'role' field.
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Admins can be checked by role (more secure, requires extra read)
-    // For now we will allow any authenticated user to assign plans.
-    // In production, you would lock this down to only admins.
-    function isAan() {
-      // return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-      return request.auth != null;
-    }
-
-    // Users can read and write their own data
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      // Users can read/write their own main document
+      allow read, update, delete: if request.auth.uid == userId;
+      // Any authenticated user can create their own user document (on signup)
+      allow create: if request.auth.uid == userId;
 
-      // Users can manage their own history
-      match /workoutHistory/{logId} {
-        allow read, write: if isOwner(userId);
-      }
-      match /dietHistory/{logId} {
-        allow read, write: if isOwner(userId);
+      // Users can read their own subcollections
+      match /{subcollection}/{docId} {
+        allow read: if request.auth.uid == userId;
       }
 
-      // Admins can assign plans, users can read them
+      // Users can write to their own workout/diet history
+      match /workoutHistory/{historyId} {
+        allow write: if request.auth.uid == userId;
+      }
+      match /dietHistory/{historyId} {
+        allow write: if request.auth.uid == userId;
+      }
+
+      // Admins can write to any user's 'plans' subcollection
       match /plans/{planId} {
-        allow read: if isOwner(userId);
-        allow write: if isAan();
+        allow write: if isAdmin();
       }
     }
   }
