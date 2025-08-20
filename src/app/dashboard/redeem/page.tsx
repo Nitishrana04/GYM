@@ -16,7 +16,7 @@ const MINIMUM_REDEEM_POINTS = 5000;
 const CONVERSION_RATE = 100; // 100 points = 1 Rupee
 
 export default function RedeemPage() {
-    const { profile, loading } = useUser();
+    const { profile, loading, redeemPoints } = useUser();
     const { toast } = useToast();
     const [isRedeeming, setIsRedeeming] = useState(false);
     const [redeemAmount, setRedeemAmount] = useState('');
@@ -30,7 +30,7 @@ export default function RedeemPage() {
         return isNaN(amount) ? 0 : Math.floor(amount / CONVERSION_RATE);
     }, [redeemAmount]);
 
-    const handleRedeem = () => {
+    const handleRedeem = async () => {
         const amount = parseInt(redeemAmount);
         if (!upiId.trim() || !amount || amount <= 0) {
             toast({
@@ -61,17 +61,27 @@ export default function RedeemPage() {
 
         setIsRedeeming(true);
 
-        // Simulate API call for redemption
-        setTimeout(() => {
+        try {
+            await redeemPoints(amount);
             toast({
                 title: 'Redemption Successful!',
-                description: `₹${redeemAmountInRupees} has been sent to ${upiId}. The points will be deducted from your account.`
+                description: `₹${redeemAmountInRupees} has been sent to ${upiId}. The points have been deducted from your account.`
             });
-            // TODO: In a real app, update user points in Firestore via a secure cloud function.
-            setIsRedeeming(false);
             setRedeemAmount('');
             setUpiId('');
-        }, 1500);
+        } catch (error) {
+             let errorMessage = "An error occurred while redeeming points.";
+            if (error instanceof Error) {
+                errorMessage = error.message;
+            }
+            toast({
+                variant: 'destructive',
+                title: 'Redemption Failed',
+                description: errorMessage,
+            });
+        } finally {
+             setIsRedeeming(false);
+        }
     };
 
     if (loading) {

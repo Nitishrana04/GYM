@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 
 type WorkoutExercise = {
     name: string;
@@ -164,9 +164,33 @@ export function useUser() {
         await fetchUserProfile(user);
     };
 
+    const redeemPoints = async (pointsToRedeem: number) => {
+        if (!user || !profile) {
+            throw new Error("User not authenticated or profile not loaded.");
+        }
+        if (profile.points < pointsToRedeem) {
+            throw new Error("Insufficient points.");
+        }
+
+        const userDocRef = doc(db, 'users', user.uid);
+        await updateDoc(userDocRef, {
+            points: increment(-pointsToRedeem)
+        });
+
+        // This is a mock redemption log, in a real app, you'd have a more robust system
+        const redemptionLogRef = doc(collection(db, `users/${user.uid}/redemptions`));
+        await setDoc(redemptionLogRef, {
+            pointsRedeemed: pointsToRedeem,
+            redeemedAt: serverTimestamp(),
+        });
+        
+        await fetchUserProfile(user);
+    };
+
+
     const hasCompletedQuestToday = profile?.lastCompletedQuest ? isSameDay(profile.lastCompletedQuest.toDate(), new Date()) : false;
     const hasLoggedDietToday = profile?.lastLoggedDiet ? isSameDay(profile.lastLoggedDiet.toDate(), new Date()) : false;
 
 
-    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday, logDiet, hasLoggedDietToday };
+    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday, logDiet, hasLoggedDietToday, redeemPoints };
 }
