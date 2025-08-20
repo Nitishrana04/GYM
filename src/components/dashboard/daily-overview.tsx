@@ -22,7 +22,6 @@ type Exercise = {
     reps: number | null;
     duration: string | null;
     completed: boolean;
-    points: number;
 }
 
 type DietLog = {
@@ -61,7 +60,6 @@ export function DailyOverview() {
                     reps: parseInt(line.match(/x(\d+)/)?.[1] || '0') || null,
                     duration: line.match(/\d+s/)?.[0] || null,
                     completed: false,
-                    points: 10, // Assign default points
                 }));
             setWorkoutPlan(parsedExercises);
         } else {
@@ -90,8 +88,12 @@ export function DailyOverview() {
     const handleCompleteQuest = async () => {
         if (!allExercisesCompleted) return;
         setIsCompleting(true);
-        const pointsEarned = workoutPlan.reduce((total, ex) => total + (ex.points || 0), 0);
-        const completedExercises = workoutPlan.filter(ex => ex.completed);
+        // Fix: Assign a static value per exercise instead of trying to read a non-existent property
+        const pointsPerExercise = 10;
+        const pointsEarned = workoutPlan.filter(ex => ex.completed).length * pointsPerExercise;
+        const completedExercises = workoutPlan
+            .filter(ex => ex.completed)
+            .map(({ name, sets, reps, duration }) => ({ name, sets, reps, duration }));
     
         try {
             await updateProgress(pointsEarned, completedExercises);
