@@ -2,38 +2,28 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if the user is an admin
+
+    // Helper function to check for admin role
     function isAdmin() {
-      // Check for the admin role on the user's own document
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Rules for the 'users' collection
     match /users/{userId} {
-      // Allow users to read and update their own document
-      allow read, update: if request.auth.uid == userId;
-      // Allow users to create their own document
-      allow create: if request.auth.uid == userId;
-
-      // Allow admins to list and get any user's document
-      allow list, get: if isAdmin();
+      // Admins can read any user document
+      allow get, list: if isAdmin();
       
-      // Rules for the 'plans' subcollection
-      match /plans/{planId} {
-        // Allow admins to create, update, and delete plans for any user
-        allow write: if isAdmin();
-        // Allow the user to read their own plans
-        allow read: if request.auth.uid == userId;
-      }
+      // Users can only read/write their own document
+      allow read, update, delete: if request.auth.uid == userId;
+      allow create: if request.auth.uid != null;
 
-      // Rules for workout history
-      match /workoutHistory/{historyId} {
+      // Rules for subcollections (e.g., plans, workoutHistory, dietHistory)
+      match /{subcollection}/{docId} {
+        // Admins can read and write to any user's subcollections
+        allow read, write: if isAdmin();
+        
+        // Users can only read/write to their own subcollections
         allow read, write: if request.auth.uid == userId;
-      }
-
-      // Rules for diet history
-      match /dietHistory/{historyId} {
-         allow read, write: if request.auth.uid == userId;
       }
     }
   }
