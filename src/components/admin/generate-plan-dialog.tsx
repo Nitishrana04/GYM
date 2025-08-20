@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { DayProps } from 'react-day-picker';
 import {
   Dialog,
   DialogContent,
@@ -12,12 +13,14 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dumbbell, Utensils, Sparkles, Loader2, Salad } from 'lucide-react';
+import { Dumbbell, Utensils, Sparkles, Loader2, Salad, CheckCircle2 } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Calendar } from '../ui/calendar';
-import { Card, CardContent } from '../ui/card';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
+
 
 type User = {
   uid: string;
@@ -34,11 +37,13 @@ interface GeneratePlanDialogProps {
 }
 
 // Mock data for assigned plans - in a real app, this would be fetched
-const assignedPlanDates = [
-    new Date(2024, 6, 22),
-    new Date(2024, 6, 24),
-    new Date(2024, 7, 1),
-];
+const assignedPlans: Record<string, { workout?: boolean; diet?: boolean }> = {
+    "2024-07-22": { workout: true, diet: true },
+    "2024-07-24": { workout: true },
+    "2024-08-01": { diet: true },
+};
+
+const assignedPlanDates = Object.keys(assignedPlans).map(dateStr => new Date(dateStr));
 
 export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDialogProps) {
     const [isGenerating, setIsGenerating] = useState(false);
@@ -78,6 +83,40 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         console.log(`Assigning plan to ${user?.username} for ${selectedDate?.toDateString()}`);
         handleOpenChange(false);
     }
+    
+    function CustomDay(props: DayProps) {
+        const dateStr = props.date.toISOString().split('T')[0];
+        const plan = assignedPlans[dateStr];
+        
+        if (plan) {
+            const tooltipContent = [
+                plan.workout && 'Workout Assigned',
+                plan.diet && 'Diet Assigned'
+            ].filter(Boolean).join(' & ');
+
+            return (
+                 <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                             <div className={cn(
+                                "relative h-9 w-9 p-0 font-normal flex items-center justify-center",
+                                props.classNames.day
+                             )}>
+                                <span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-green-500"></span>
+                                {props.date.getDate()}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p className="flex items-center gap-2"><CheckCircle2 size={14}/> {tooltipContent}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                 </TooltipProvider>
+            );
+        }
+
+        // Render default day
+        return <div className={cn("h-9 w-9 p-0 font-normal", props.classNames.day)}>{props.date.getDate()}</div>;
+    }
 
 
     return (
@@ -96,6 +135,9 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                                 backgroundColor: 'hsl(var(--primary) / 0.2)',
                                 color: 'hsl(var(--primary-foreground))',
                             }
+                        }}
+                        components={{
+                            Day: CustomDay
                         }}
                     />
                      <div className="mt-4 text-xs text-muted-foreground space-y-2 text-center">
