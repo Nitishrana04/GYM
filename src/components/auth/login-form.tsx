@@ -44,31 +44,36 @@ export function LoginForm() {
         const userDocRef = doc(db, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
 
+        let userRole = 'user'; // Default role
+
         if (userDoc.exists()) {
             const userData = userDoc.data();
-            // Designate the admin user
-            if (userData.email === 'nitishranajaat@gmail.com' && userData.role !== 'admin') {
+            userRole = userData.role || 'user';
+            
+            // Designate the admin user if not already set
+            if (userData.email === 'nitishranajaat@gmail.com' && userRole !== 'admin') {
                 await setDoc(userDocRef, { role: 'admin' }, { merge: true });
-                router.push('/admin/dashboard');
-            } else if (userData.role === 'admin') {
-                router.push('/admin/dashboard');
-            } else {
-                router.push('/dashboard');
+                userRole = 'admin';
             }
         } else {
-             // Fallback for users registered before role system
+             // Fallback for users registered before role system or if doc creation failed
             if (values.email === 'nitishranajaat@gmail.com') {
-                 await setDoc(userDocRef, { role: 'admin' }, { merge: true });
-                 router.push('/admin/dashboard');
-            } else {
-                router.push('/dashboard');
+                 await setDoc(userDocRef, { role: 'admin', email: values.email }, { merge: true });
+                 userRole = 'admin';
             }
+        }
+        
+        // Redirect based on role
+        if (userRole === 'admin') {
+            router.push('/admin/dashboard');
+        } else {
+            router.push('/dashboard');
         }
 
     } catch (error: any) {
         let errorMessage = "Invalid credentials. Please try again.";
         if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            errorMessage = "Invalid email or password.";
+            errorMessage = "Invalid email or password. Please ensure you have registered first.";
         }
         toast({
             variant: "destructive",
