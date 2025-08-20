@@ -1,0 +1,27 @@
+'use client';
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Coins } from "lucide-react";
+
+export function DashboardHeader() {
+    return (
+        <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16 border-2 border-accent">
+                    <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="warrior avatar" />
+                    <AvatarFallback>U</AvatarFallback>
+                </Avatar>
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tighter">Welcome, Nitish!</h1>
+                    <p className="text-muted-foreground">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">Fat Loss</Badge></p>
+                </div>
+            </div>
+            <div className="flex items-center gap-2 p-3 bg-card border rounded-lg">
+                <Coins className="h-6 w-6 text-yellow-400" />
+                <span className="text-xl font-bold">1,250</span>
+                <span className="text-sm text-muted-foreground">Points</span>
+            </div>
+        </header>
+    );
+}
