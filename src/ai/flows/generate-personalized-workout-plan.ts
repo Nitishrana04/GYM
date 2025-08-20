@@ -29,7 +29,10 @@ export type GeneratePersonalizedWorkoutPlanInput = z.infer<
 const GeneratePersonalizedWorkoutPlanOutputSchema = z.object({
   workoutPlan: z
     .string()
-    .describe('A personalized workout plan tailored to the user`s fitness level, goals, and available equipment.'),
+    .describe('A personalized workout plan tailored to the user`s fitness level, goals, and available equipment. This should be a list of exercises with sets and reps.'),
+  dietPlan: z
+    .string()
+    .describe('A personalized diet plan with options for breakfast, lunch, and dinner. Include both vegetarian and non-vegetarian options if possible.'),
 });
 export type GeneratePersonalizedWorkoutPlanOutput = z.infer<
   typeof GeneratePersonalizedWorkoutPlanOutputSchema
@@ -45,9 +48,9 @@ const prompt = ai.definePrompt({
   name: 'generatePersonalizedWorkoutPlanPrompt',
   input: {schema: GeneratePersonalizedWorkoutPlanInputSchema},
   output: {schema: GeneratePersonalizedWorkoutPlanOutputSchema},
-  prompt: `You are a personal trainer who specializes in creating personalized workout plans.
+  prompt: `You are a personal trainer who specializes in creating personalized workout and diet plans.
 
-  Consider the user's fitness level, goals, and available equipment to create a workout plan that is tailored to their needs.
+  Consider the user's fitness level, goals, and available equipment to create a workout and diet plan that is tailored to their needs.
 
   Fitness Level: {{{fitnessLevel}}}
   Goals: {{{goals}}}
@@ -57,8 +60,8 @@ const prompt = ai.definePrompt({
   Incorporate training concepts from Solo Leveling, such as high-intensity interval training and progressive overload.
   {{/if}}
 
-  Workout Plan:
-  `, // Ensure the prompt ends with the field that you want the LLM to complete.
+  Provide a detailed workout plan and a diet plan with breakfast, lunch, and dinner.
+  `,
 });
 
 const generatePersonalizedWorkoutPlanFlow = ai.defineFlow(

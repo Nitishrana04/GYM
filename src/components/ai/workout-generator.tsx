@@ -11,9 +11,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, Utensils, Dumbbell } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createWorkoutPlan } from '@/app/actions/generate-workout';
+import type { GeneratePersonalizedWorkoutPlanOutput } from '@/ai/flows/generate-personalized-workout-plan';
 
 const formSchema = z.object({
   fitnessLevel: z.enum(['Beginner', 'Intermediate', 'Advanced'], { required_error: 'Please select your fitness level.' }),
@@ -24,7 +25,7 @@ const formSchema = z.object({
 
 export function WorkoutGenerator() {
   const [isLoading, setIsLoading] = useState(false);
-  const [workoutPlan, setWorkoutPlan] = useState<string | null>(null);
+  const [plan, setPlan] = useState<GeneratePersonalizedWorkoutPlanOutput | null>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -39,12 +40,12 @@ export function WorkoutGenerator() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    setWorkoutPlan(null);
+    setPlan(null);
     
     const result = await createWorkoutPlan(values);
     
     if (result.success && result.data) {
-      setWorkoutPlan(result.data);
+      setPlan(result.data);
       toast({
         title: "System Message",
         description: "Your personalized dungeon clear routine is ready.",
@@ -151,16 +152,27 @@ export function WorkoutGenerator() {
         </Card>
       )}
 
-      {workoutPlan && (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-accent flex items-center gap-2"><Sparkles />Your Daily Quest</CardTitle>
-                <CardDescription>Follow this plan to level up. Do not fail.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <pre className="whitespace-pre-wrap font-body text-sm bg-muted/50 p-4 rounded-md">{workoutPlan}</pre>
-            </CardContent>
-        </Card>
+      {plan && (
+        <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-accent flex items-center gap-2"><Dumbbell />Your Daily Quest</CardTitle>
+                    <CardDescription>Follow this workout to level up. Do not fail.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <pre className="whitespace-pre-wrap font-body text-sm bg-muted/50 p-4 rounded-md">{plan.workoutPlan}</pre>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-accent flex items-center gap-2"><Utensils />Your Rations</CardTitle>
+                    <CardDescription>Follow this diet to sustain your training.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <pre className="whitespace-pre-wrap font-body text-sm bg-muted/50 p-4 rounded-md">{plan.dietPlan}</pre>
+                </CardContent>
+            </Card>
+        </div>
       )}
     </div>
   );

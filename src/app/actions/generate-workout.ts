@@ -5,7 +5,7 @@ import { generatePersonalizedWorkoutPlan, type GeneratePersonalizedWorkoutPlanIn
 export async function createWorkoutPlan(input: GeneratePersonalizedWorkoutPlanInput) {
   try {
     const result = await generatePersonalizedWorkoutPlan(input);
-    return { success: true, data: result.workoutPlan };
+    return { success: true, data: result };
   } catch (error) {
     console.error('Error generating workout plan:', error);
     return { success: false, error: 'Failed to generate workout plan. Please try again later.' };
