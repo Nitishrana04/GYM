@@ -1,3 +1,4 @@
+
 import { UserProgress } from "@/components/admin/user-progress";
 
 // Mock data - in a real app, you'd fetch this from your database
