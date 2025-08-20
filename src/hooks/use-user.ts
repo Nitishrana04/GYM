@@ -12,7 +12,6 @@ type WorkoutExercise = {
     sets: number;
     reps: number | null;
     duration: string | null;
-    points: number;
 };
 
 export type UserProfile = {
@@ -96,7 +95,7 @@ export function useUser() {
         return () => unsubscribe();
     }, [fetchUserProfile]);
 
-    const updateProgress = async (pointsEarned: number, exercises: Omit<WorkoutExercise, 'completed'>[]) => {
+    const updateProgress = async (pointsEarned: number, exercises: WorkoutExercise[]) => {
         if (!user || !profile) {
             throw new Error("User not authenticated or profile not loaded.");
         }
@@ -130,7 +129,7 @@ export function useUser() {
         batch.set(historyDocRef, {
             completedAt: serverTimestamp(),
             pointsEarned,
-            exercises: exercises.map(({ points, ...rest }) => rest),
+            exercises: exercises,
         });
 
         await batch.commit();
