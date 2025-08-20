@@ -138,7 +138,6 @@ export default function RedeemPage() {
                             >
                                 {isRedeeming === reward.id ? <Loader2 className="animate-spin" /> : (
                                     <>
-                                        <Coins className="mr-2 h-4 w-4" />
                                         {reward.cost.toLocaleString()} Points
                                     </>
                                 )}
