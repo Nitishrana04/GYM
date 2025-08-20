@@ -37,6 +37,7 @@ export type DietLog = {
 
 
 export default function UserProgressPage({ params }: { params: { userId: string } }) {
+  const { userId } = params;
   const [user, setUser] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
@@ -44,12 +45,12 @@ export default function UserProgressPage({ params }: { params: { userId: string 
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!params.userId) return;
+      if (!userId) return;
       setLoading(true);
 
       try {
         // Fetch user profile
-        const userDocRef = doc(db, 'users', params.userId);
+        const userDocRef = doc(db, 'users', userId);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
           const userData = userDoc.data();
@@ -69,13 +70,13 @@ export default function UserProgressPage({ params }: { params: { userId: string 
         }
 
         // Fetch latest workout
-        const workoutQuery = query(collection(db, `users/${params.userId}/workoutHistory`), orderBy(documentId(), 'desc'), limit(1));
+        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`), orderBy(documentId(), 'desc'), limit(1));
         const workoutSnapshot = await getDocs(workoutQuery);
         const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
         setWorkoutHistory(workouts);
         
         // Fetch latest diet log
-        const dietQuery = query(collection(db, `users/${params.userId}/dietHistory`), orderBy(documentId(), 'desc'), limit(1));
+        const dietQuery = query(collection(db, `users/${userId}/dietHistory`), orderBy(documentId(), 'desc'), limit(1));
         const dietSnapshot = await getDocs(dietQuery);
         const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
         setDietHistory(diets);
@@ -88,7 +89,7 @@ export default function UserProgressPage({ params }: { params: { userId: string 
     };
 
     fetchData();
-  }, [params.userId]);
+  }, [userId]);
 
 
   if (loading) {
