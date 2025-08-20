@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,41 +13,22 @@ import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useUser } from '@/hooks/use-user'; // Import the hook
-
-type UserProfile = {
-    username: string;
-    email: string;
-    level: number;
-    class: string; 
-};
-
-// Function to determine class based on level is now in useUser hook
-const getClassFromLevel = (level: number): string => {
-    if (level < 10) return "Rookie";
-    if (level < 20) return "Hunter";
-    if (level < 30) return "Knight";
-    if (level < 40) return "Elite Knight";
-    if (level < 50) return "Ranger";
-    if (level < 60) return "Assassin";
-    if (level < 70) return "Mage";
-    if (level < 80) return "Archmage";
-    if (level < 90) return "Monarch";
-    return "Ruler";
-};
+import type { UserProfile } from '@/hooks/use-user';
 
 
 export default function ProfilePage() {
-    const { user, profile: initialProfile, loading } = useUser(); // Use the hook
+    const { user, profile: initialProfile, loading, getClassFromLevel } = useUser(); // Use the hook
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
+    const [userClass, setUserClass] = useState('N/A');
 
     useEffect(() => {
         if (initialProfile) {
-            const calculatedClass = getClassFromLevel(initialProfile.level);
-            setProfile({ ...initialProfile, class: calculatedClass });
+            setProfile(initialProfile);
+            setUserClass(getClassFromLevel(initialProfile.level));
         }
-    }, [initialProfile]);
+    }, [initialProfile, getClassFromLevel]);
 
 
     const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,8 +108,12 @@ export default function ProfilePage() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="class">Class</Label>
-                            <Input id="class" value={profile?.class || 'N/A'} disabled />
+                            <Input id="class" value={userClass} disabled />
                         </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="goal">Fitness Goal</Label>
+                        <Input id="goal" value={profile?.goal || ''} onChange={handleProfileChange} />
                     </div>
                     <Button className="bg-accent hover:bg-accent/90" onClick={handleSaveChanges} disabled={isSaving}>
                         {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}

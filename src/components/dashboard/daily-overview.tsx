@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -40,7 +41,7 @@ const initialDietPlan = {
 export function DailyOverview() {
     const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>(initialWorkoutPlan);
     const { toast } = useToast();
-    const { updateProgress, loading: userLoading } = useUser();
+    const { updateProgress, loading: userLoading, hasCompletedQuestToday } = useUser();
     const [isCompleting, setIsCompleting] = useState(false);
 
     const allExercisesCompleted = workoutPlan.every(ex => ex.completed);
@@ -56,21 +57,26 @@ export function DailyOverview() {
     const handleCompleteQuest = async () => {
         if (!allExercisesCompleted) return;
         setIsCompleting(true);
-        const pointsEarned = workoutPlan.reduce((total, ex) => total + ex.points, 0);
-
+        const pointsEarned = workoutPlan.reduce((total, ex) => total + (ex.points || 0), 0);
+        const completedExercises = workoutPlan.filter(ex => ex.completed);
+    
         try {
-            await updateProgress(pointsEarned);
+            await updateProgress(pointsEarned, completedExercises);
             toast({
                 title: "Daily Quest Complete!",
                 description: `You've earned ${pointsEarned} points and your streak continues!`,
             });
-            // Here you might want to disable the button or show a completed state
+            // The button will be disabled automatically by `hasCompletedQuestToday`
         } catch (error) {
             console.error("Failed to update progress:", error);
+            let errorMessage = 'Could not save your progress. Please try again.';
+            if (error instanceof Error) {
+                errorMessage = error.message;
+            }
             toast({
                 variant: 'destructive',
                 title: 'Error',
-                description: 'Could not save your progress. Please try again.',
+                description: errorMessage,
             });
         } finally {
             setIsCompleting(false);
@@ -90,7 +96,12 @@ export function DailyOverview() {
                         <TabsTrigger value="diet"><Utensils className="mr-2 h-4 w-4" />Diet</TabsTrigger>
                     </TabsList>
                     <TabsContent value="workout" className="mt-4">
-                        {workoutPlan.length > 0 ? (
+                        {hasCompletedQuestToday ? (
+                             <div className="text-center text-green-500 py-8">
+                                <p className='font-bold text-lg'>Daily Quest Completed!</p>
+                                <p>Come back tomorrow for a new challenge.</p>
+                            </div>
+                        ) : workoutPlan.length > 0 ? (
                             <>
                                 <ul className="space-y-3">
                                     {workoutPlan.map(ex => (
@@ -106,7 +117,7 @@ export function DailyOverview() {
                                 </ul>
                                 {allExercisesCompleted && (
                                     <div className="flex justify-end pt-4 mt-4 border-t">
-                                        <Button onClick={handleCompleteQuest} disabled={isCompleting || userLoading}>
+                                        <Button onClick={handleCompleteQuest} disabled={isCompleting || userLoading || hasCompletedQuestToday}>
                                            {isCompleting ? <Loader2 className="animate-spin" /> : "Complete Daily Quest"}
                                         </Button>
                                     </div>

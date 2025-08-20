@@ -1,10 +1,19 @@
 
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, collection, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+
+type WorkoutExercise = {
+    name: string;
+    sets: number;
+    reps: number | null;
+    duration: string | null;
+    points: number;
+};
 
 export type UserProfile = {
     uid: string;
@@ -14,6 +23,7 @@ export type UserProfile = {
     points: number;
     streak: number;
     goal: string;
+    lastCompletedQuest?: Timestamp;
 };
 
 // Function to determine class based on level
@@ -33,12 +43,20 @@ const getClassFromLevel = (level: number): string => {
 // Define how many points are needed to level up
 const POINTS_PER_LEVEL = 100;
 
+function isSameDay(d1: Date, d2: Date) {
+    return d1.getFullYear() === d2.getFullYear() &&
+        d1.getMonth() === d2.getMonth() &&
+        d1.getDate() === d2.getDate();
+}
+
+
 export function useUser() {
     const [user, setUser] = useState<FirebaseUser | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
 
     const fetchUserProfile = useCallback(async (firebaseUser: FirebaseUser) => {
+        setLoading(true);
         try {
             const userDocRef = doc(db, 'users', firebaseUser.uid);
             const userDoc = await getDoc(userDocRef);
@@ -70,11 +88,16 @@ export function useUser() {
         return () => unsubscribe();
     }, [fetchUserProfile]);
 
-    const updateProgress = async (pointsEarned: number) => {
+    const updateProgress = async (pointsEarned: number, exercises: Omit<WorkoutExercise, 'completed'>[]) => {
         if (!user || !profile) {
             throw new Error("User not authenticated or profile not loaded.");
         }
+        
+        if (hasCompletedQuestToday) {
+            throw new Error("You have already completed the daily quest today.");
+        }
 
+        const batch = writeBatch(db);
         const userDocRef = doc(db, 'users', user.uid);
         
         const newPoints = profile.points + pointsEarned;
@@ -83,17 +106,33 @@ export function useUser() {
         const updates: any = {
             points: increment(pointsEarned),
             streak: increment(1),
+            lastCompletedQuest: serverTimestamp(),
         };
 
         if (newLevel > profile.level) {
             updates.level = newLevel;
         }
 
-        await setDoc(userDocRef, updates, { merge: true });
+        batch.update(userDocRef, updates);
+
+        // Add to workout history
+        const today = new Date();
+        const historyId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const historyDocRef = doc(db, `users/${user.uid}/workoutHistory`, historyId);
+
+        batch.set(historyDocRef, {
+            completedAt: serverTimestamp(),
+            pointsEarned,
+            exercises: exercises.map(({ points, ...rest }) => rest), // Remove points from logged exercises
+        });
+
+        await batch.commit();
         
         // Refetch profile to update UI with latest data
         await fetchUserProfile(user);
     };
 
-    return { user, profile, loading, updateProgress, getClassFromLevel };
+    const hasCompletedQuestToday = profile?.lastCompletedQuest ? isSameDay(profile.lastCompletedQuest.toDate(), new Date()) : false;
+
+    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday };
 }
