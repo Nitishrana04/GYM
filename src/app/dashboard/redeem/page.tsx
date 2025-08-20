@@ -1,49 +1,77 @@
 
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { Coins, Gift, Loader2, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-const rewards: { id: string; title: string; description: string; cost: number; image: string; imageHint: string; }[] = [];
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const MINIMUM_REDEEM_POINTS = 5000;
+const CONVERSION_RATE = 100; // 100 points = 1 Rupee
 
 export default function RedeemPage() {
     const { profile, loading } = useUser();
     const { toast } = useToast();
-    const [isRedeeming, setIsRedeeming] = useState<string | null>(null);
+    const [isRedeeming, setIsRedeeming] = useState(false);
+    const [redeemAmount, setRedeemAmount] = useState('');
+    const [upiId, setUpiId] = useState('');
 
-    const canRedeem = (profile?.points ?? 0) >= MINIMUM_REDEEM_POINTS;
+    const userPoints = profile?.points ?? 0;
+    const canRedeem = userPoints >= MINIMUM_REDEEM_POINTS;
+    const rupeesEquivalent = useMemo(() => Math.floor(userPoints / CONVERSION_RATE), [userPoints]);
+    const redeemAmountInRupees = useMemo(() => {
+        const amount = parseInt(redeemAmount);
+        return isNaN(amount) ? 0 : Math.floor(amount / CONVERSION_RATE);
+    }, [redeemAmount]);
 
-    const handleRedeem = (cost: number, title: string, rewardId: string) => {
-        if (!profile) return;
-        setIsRedeeming(rewardId);
+    const handleRedeem = () => {
+        const amount = parseInt(redeemAmount);
+        if (!upiId.trim() || !amount || amount <= 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Invalid Input',
+                description: 'Please enter a valid UPI ID and amount.'
+            });
+            return;
+        }
 
-        // Simulate API call
+        if (amount > userPoints) {
+            toast({
+                variant: 'destructive',
+                title: 'Not enough points!',
+                description: `You don't have enough points to redeem that amount.`
+            });
+            return;
+        }
+        
+        if (amount < MINIMUM_REDEEM_POINTS) {
+             toast({
+                variant: 'destructive',
+                title: 'Minimum Redemption',
+                description: `You must redeem at least ${MINIMUM_REDEEM_POINTS.toLocaleString()} points at a time.`
+            });
+            return;
+        }
+
+        setIsRedeeming(true);
+
+        // Simulate API call for redemption
         setTimeout(() => {
-            if (profile.points < cost) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Not enough points!',
-                    description: `You need ${cost - profile.points} more points to redeem ${title}.`
-                });
-            } else {
-                 // In a real app, you would have a Firebase function handle the transaction securely.
-                toast({
-                    title: 'Success!',
-                    description: `You have successfully redeemed "${title}".`
-                });
-                // TODO: Deduct points from user profile
-            }
-            setIsRedeeming(null);
-        }, 1000);
-
+            toast({
+                title: 'Redemption Successful!',
+                description: `₹${redeemAmountInRupees} has been sent to ${upiId}. The points will be deducted from your account.`
+            });
+            // TODO: In a real app, update user points in Firestore via a secure cloud function.
+            setIsRedeeming(false);
+            setRedeemAmount('');
+            setUpiId('');
+        }, 1500);
     };
 
     if (loading) {
@@ -63,62 +91,69 @@ export default function RedeemPage() {
                 </div>
                  <div className="flex items-center gap-2 p-3 bg-card border rounded-lg text-lg">
                     <Coins className="h-6 w-6 text-yellow-400" />
-                    <span className="font-bold">{profile?.points?.toLocaleString() || 0}</span>
+                    <span className="font-bold">{userPoints.toLocaleString()}</span>
                     <span className="text-sm text-muted-foreground">Points Balance</span>
                 </div>
             </header>
 
-            <Alert>
-                <ShieldAlert className="h-4 w-4" />
-                <AlertTitle>Hunter's Guild Rules for Redemption</AlertTitle>
-                <AlertDescription className="text-xs space-y-1 mt-2">
-                    <li>A maximum of <strong className="text-foreground">50 points</strong> can be earned per day.</li>
-                    <li>You must have at least <strong className="text-foreground">{MINIMUM_REDEEM_POINTS.toLocaleString()} points</strong> to start redeeming rewards.</li>
-                    <li className="text-muted-foreground/80">In the future, points may expire after 6 months and partial redemptions may be allowed.</li>
-                </AlertDescription>
-            </Alert>
+            <Card className="max-w-2xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Redeem for Cash</CardTitle>
+                    <CardDescription>Convert your points to real money via UPI transfer.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="p-4 rounded-lg bg-muted text-center">
+                        <p className="text-sm font-bold text-muted-foreground">CONVERSION RATE</p>
+                        <p className="text-2xl font-bold">{CONVERSION_RATE.toLocaleString()} Points = ₹1</p>
+                        <p className="text-lg font-semibold mt-2">Your balance is worth: <span className="text-green-400">₹{rupeesEquivalent.toLocaleString()}</span></p>
+                    </div>
 
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rewards.length > 0 ? rewards.map(reward => (
-                    <Card key={reward.id} className="flex flex-col">
-                        <CardHeader>
-                             <div className="aspect-video rounded-md overflow-hidden mb-4 border">
-                                <Image 
-                                    src={reward.image} 
-                                    alt={reward.title}
-                                    width={600}
-                                    height={400}
-                                    className="object-cover w-full h-full"
-                                    data-ai-hint={reward.imageHint}
+                    {!canRedeem ? (
+                         <Alert variant="destructive">
+                            <ShieldAlert className="h-4 w-4" />
+                            <AlertTitle>Not Eligible for Redemption</AlertTitle>
+                            <AlertDescription>
+                                You need at least <strong className="text-destructive-foreground">{MINIMUM_REDEEM_POINTS.toLocaleString()} points</strong> to start redeeming. Keep up the grind!
+                            </AlertDescription>
+                        </Alert>
+                    ) : (
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="upi-id">Your UPI ID</Label>
+                                <Input 
+                                    id="upi-id"
+                                    placeholder="yourname@bank"
+                                    value={upiId}
+                                    onChange={(e) => setUpiId(e.target.value)}
                                 />
                             </div>
-                            <CardTitle>{reward.title}</CardTitle>
-                            <CardDescription>{reward.description}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-grow flex flex-col justify-end">
-                            <Button 
-                                className="w-full mt-auto" 
-                                onClick={() => handleRedeem(reward.cost, reward.title, reward.id)}
-                                disabled={isRedeeming === reward.id || !canRedeem || (profile?.points ?? 0) < reward.cost}
-                                title={!canRedeem ? `You need at least ${MINIMUM_REDEEM_POINTS.toLocaleString()} points to redeem.` : ''}
-                            >
-                                {isRedeeming === reward.id ? <Loader2 className="animate-spin" /> : (
-                                    <>
-                                        {reward.cost.toLocaleString()} Points
-                                    </>
+                            <div className="space-y-2">
+                                <Label htmlFor="redeem-amount">Points to Redeem</Label>
+                                <Input 
+                                    id="redeem-amount" 
+                                    type="number" 
+                                    placeholder={`e.g., ${MINIMUM_REDEEM_POINTS}`}
+                                    value={redeemAmount}
+                                    onChange={(e) => setRedeemAmount(e.target.value)}
+                                />
+                                {redeemAmountInRupees > 0 && (
+                                     <p className="text-sm text-muted-foreground text-right">You will get: <span className="font-bold text-green-400">₹{redeemAmountInRupees.toLocaleString()}</span></p>
                                 )}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                )) : (
-                    <Card className="col-span-full">
-                        <CardContent className="pt-6 text-center text-muted-foreground">
-                            <p>No rewards available at the moment. Check back later!</p>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
+                            </div>
+                        </div>
+                    )}
+                </CardContent>
+                <CardFooter>
+                    <Button 
+                        className="w-full"
+                        disabled={!canRedeem || isRedeeming}
+                        onClick={handleRedeem}
+                    >
+                         {isRedeeming ? <Loader2 className="animate-spin" /> : "Redeem Now"}
+                    </Button>
+                </CardFooter>
+            </Card>
+
         </div>
     )
 }
