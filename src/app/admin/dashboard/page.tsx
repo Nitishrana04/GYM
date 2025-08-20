@@ -33,6 +33,7 @@ import { AdminStatCard } from '@/components/admin/admin-stat-card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
+import Link from 'next/link';
 
 type User = {
   id: string;
@@ -186,7 +187,9 @@ export default function AdminDashboardPage() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem>Generate Plan</DropdownMenuItem>
-                          <DropdownMenuItem>View Progress</DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/admin/users/${user.id}`}>View Progress</Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem>Edit User</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => handleSendNotification(user)}>Send Notification</DropdownMenuItem>
