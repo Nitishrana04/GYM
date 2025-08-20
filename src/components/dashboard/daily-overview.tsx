@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { cn } from '@/lib/utils';
+import { Label } from '../ui/label';
 
 const workoutPlan = [
     { name: "Jumping Jacks", sets: 3, reps: 20, duration: null, completed: true },
@@ -68,10 +69,12 @@ export function DailyOverview() {
                             <MealCard title="Dinner" meal={dietPlan.dinner} />
                             <MealCard title="Snacks" meal={dietPlan.snacks} />
                          </div>
-                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Log what you actually ate:</label>
-                            <Textarea placeholder="e.g., I had a salad with grilled chicken for lunch..." />
-                            <Button size="sm" className="float-right">Log Meal</Button>
+                         <div className="space-y-2 pt-4 border-t">
+                            <Label htmlFor='diet-log' className="text-sm font-medium">Log what you actually ate:</Label>
+                            <Textarea id="diet-log" placeholder="e.g., I had a salad with grilled chicken for lunch..." />
+                            <div className="flex justify-end">
+                                <Button size="sm">Log Meal</Button>
+                            </div>
                          </div>
                     </TabsContent>
                 </Tabs>
