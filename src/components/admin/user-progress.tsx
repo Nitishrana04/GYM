@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift } from "lucide-react";
+import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift, Calendar, Clock } from "lucide-react";
 import Link from 'next/link';
 import type { UserProfile, WorkoutLog, DietLog, RedemptionLog } from "@/app/admin/users/[userId]/page";
 import { Timestamp } from "firebase/firestore";
@@ -97,25 +97,32 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Dumbbell /> Last Completed Workout</CardTitle>
-                    {latestWorkout && <CardDescription>Completed on {latestWorkout.completedAt?.toDate().toLocaleDateString()}</CardDescription>}
+                    <CardTitle className="flex items-center gap-2"><Dumbbell /> Workout History</CardTitle>
+                    <CardDescription>Full history of all completed workouts.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {latestWorkout ? (
+                  {workout.length > 0 ? (
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>Exercise</TableHead>
-                            <TableHead>Sets</TableHead>
-                            <TableHead>Reps/Time</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Exercises</TableHead>
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {latestWorkout.exercises.map(exercise => (
-                            <TableRow key={exercise.name}>
-                            <TableCell className="font-medium">{exercise.name}</TableCell>
-                            <TableCell>{exercise.sets}</TableCell>
-                            <TableCell>{exercise.duration || exercise.reps}</TableCell>
+                        {workout.map(w => (
+                            <TableRow key={w.id}>
+                                <TableCell>
+                                    <div className="font-medium flex items-center gap-2"><Calendar size={14} /> {w.completedAt?.toDate().toLocaleDateString()}</div>
+                                    <div className="text-xs text-muted-foreground flex items-center gap-2 ml-0.5"><Clock size={12}/> {w.completedAt?.toDate().toLocaleTimeString()}</div>
+                                </TableCell>
+                                <TableCell>
+                                    <ul className="list-disc list-inside text-sm">
+                                        {w.exercises.map(exercise => (
+                                            <li key={exercise.name}>{exercise.name} ({exercise.sets}x{exercise.reps || exercise.duration})</li>
+                                        ))}
+                                    </ul>
+                                </TableCell>
                             </TableRow>
                         ))}
                         </TableBody>

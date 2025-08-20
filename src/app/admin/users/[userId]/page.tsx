@@ -78,10 +78,12 @@ export default function UserProgressPage({ params }: { params: { userId: string 
             throw new Error("User not found");
         }
 
-        // Fetch latest workout
-        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`), orderBy(documentId(), 'desc'), limit(1));
+        // Fetch workout history
+        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`));
         const workoutSnapshot = await getDocs(workoutQuery);
         const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
+        // Sort client-side to avoid index issues
+        workouts.sort((a, b) => b.completedAt.toDate().getTime() - a.completedAt.toDate().getTime());
         setWorkoutHistory(workouts);
         
         // Fetch latest diet log
