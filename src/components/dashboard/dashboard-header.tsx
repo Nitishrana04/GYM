@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,7 +14,7 @@ export function DashboardHeader() {
                     <AvatarFallback>U</AvatarFallback>
                 </Avatar>
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tighter">Welcome, Nitish!</h1>
+                    <h1 className="text-2xl font-bold tracking-tighter">Welcome!</h1>
                     <p className="text-muted-foreground">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">Fat Loss</Badge></p>
                 </div>
             </div>
