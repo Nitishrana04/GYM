@@ -43,10 +43,6 @@ export function LoginForm() {
         });
         router.push('/admin/dashboard');
     } else {
-        toast({
-            title: "Login Successful",
-            description: "Welcome back, Hunter!",
-        });
         router.push('/dashboard');
     }
     
