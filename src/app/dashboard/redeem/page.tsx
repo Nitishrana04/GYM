@@ -24,10 +24,10 @@ export default function RedeemPage() {
 
     const userPoints = profile?.points ?? 0;
     const canRedeem = userPoints >= MINIMUM_REDEEM_POINTS;
-    const rupeesEquivalent = useMemo(() => Math.floor(userPoints / CONVERSION_RATE), [userPoints]);
+    
     const redeemAmountInRupees = useMemo(() => {
         const amount = parseInt(redeemAmount);
-        return isNaN(amount) ? 0 : Math.floor(amount / CONVERSION_RATE);
+        return isNaN(amount) ? 0 : amount / CONVERSION_RATE;
     }, [redeemAmount]);
 
     const handleRedeem = async () => {
@@ -65,7 +65,7 @@ export default function RedeemPage() {
             await redeemPoints(amount);
             toast({
                 title: 'Redemption Successful!',
-                description: `₹${redeemAmountInRupees} has been sent to ${upiId}. The points have been deducted from your account.`
+                description: `₹${redeemAmountInRupees.toLocaleString()} has been sent to ${upiId}. The points have been deducted from your account.`
             });
             setRedeemAmount('');
             setUpiId('');
@@ -115,7 +115,6 @@ export default function RedeemPage() {
                     <div className="p-4 rounded-lg bg-muted text-center">
                         <p className="text-sm font-bold text-muted-foreground">CONVERSION RATE</p>
                         <p className="text-2xl font-bold">{CONVERSION_RATE.toLocaleString()} Points = ₹1</p>
-                        <p className="text-lg font-semibold mt-2">Your balance is worth: <span className="text-green-400">₹{rupeesEquivalent.toLocaleString()}</span></p>
                     </div>
 
                     {!canRedeem && (
