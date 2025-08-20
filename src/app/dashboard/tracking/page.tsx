@@ -28,7 +28,7 @@ export default function TrackingPage() {
             setIsLoading(true);
             try {
                 const historyCollection = collection(db, `users/${user.uid}/workoutHistory`);
-                const q = query(historyCollection, orderBy('completedAt', 'desc'));
+                const q = query(historyCollection);
                 const querySnapshot = await getDocs(q);
                 
                 const history = querySnapshot.docs.map(doc => {
@@ -40,7 +40,7 @@ export default function TrackingPage() {
                         pointsEarned: data.pointsEarned,
                     }
                 });
-                setWorkoutHistory(history);
+                setWorkoutHistory(history.sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime()));
 
             } catch (error) {
                 console.error("Error fetching workout history:", error);
