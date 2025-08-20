@@ -124,7 +124,7 @@ export default function ProfilePage() {
                 <CardContent className="space-y-6">
                     <div className="flex items-center gap-4">
                         <Avatar className="h-20 w-20">
-                            <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="warrior avatar" />
+                            <AvatarImage src={`https://placehold.co/100x100.png?text=${profile?.username?.charAt(0)}`} alt="User Avatar" data-ai-hint="warrior avatar" />
                             <AvatarFallback>{profile?.username?.charAt(0) || 'U'}</AvatarFallback>
                         </Avatar>
                         <Button variant="outline">Change Avatar</Button>
