@@ -49,18 +49,12 @@ export function LoginForm() {
         if (userDoc.exists()) {
             const userData = userDoc.data();
             userRole = userData.role || 'user';
-            
-            // Designate the admin user if not already set
-            if (userData.email === 'nitishranajaat@gmail.com' && userRole !== 'admin') {
-                await setDoc(userDocRef, { role: 'admin' }, { merge: true });
-                userRole = 'admin';
-            }
-        } else {
-             // Fallback for users registered before role system or if doc creation failed
-            if (values.email === 'nitishranajaat@gmail.com') {
-                 await setDoc(userDocRef, { role: 'admin', email: values.email }, { merge: true });
-                 userRole = 'admin';
-            }
+        } 
+        
+        // Designate the admin user if their email matches and role isn't set
+        if (user.email === 'nitishranajaat@gmail.com' && userRole !== 'admin') {
+            await setDoc(userDocRef, { role: 'admin' }, { merge: true });
+            userRole = 'admin';
         }
         
         // Redirect based on role
@@ -75,6 +69,7 @@ export function LoginForm() {
         if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             errorMessage = "Invalid email or password. Please ensure you have registered first.";
         }
+        console.error("Login error:", error);
         toast({
             variant: "destructive",
             title: "Login Failed",

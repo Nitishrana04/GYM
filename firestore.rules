@@ -2,37 +2,38 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Function to check if a user is an admin
+    // Helper function to check if the user is an admin
     function isAdmin() {
-      // Check the user's role from their own user document in Firestore.
-      // Assumes the user making the request has a document in /users/{request.auth.uid}
-      // with a 'role' field.
+      // Check for the admin role on the user's own document
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Rules for the 'users' collection
     match /users/{userId} {
-      // Users can read/write their own main document
-      allow read, update, delete: if request.auth.uid == userId;
-      // Any authenticated user can create their own user document (on signup)
+      // Allow users to read and update their own document
+      allow read, update: if request.auth.uid == userId;
+      // Allow users to create their own document
       allow create: if request.auth.uid == userId;
 
-      // Users can read their own subcollections
-      match /{subcollection}/{docId} {
+      // Allow admins to list and get any user's document
+      allow list, get: if isAdmin();
+      
+      // Rules for the 'plans' subcollection
+      match /plans/{planId} {
+        // Allow admins to create, update, and delete plans for any user
+        allow write: if isAdmin();
+        // Allow the user to read their own plans
         allow read: if request.auth.uid == userId;
       }
 
-      // Users can write to their own workout/diet history
+      // Rules for workout history
       match /workoutHistory/{historyId} {
-        allow write: if request.auth.uid == userId;
-      }
-      match /dietHistory/{historyId} {
-        allow write: if request.auth.uid == userId;
+        allow read, write: if request.auth.uid == userId;
       }
 
-      // Admins can write to any user's 'plans' subcollection
-      match /plans/{planId} {
-        allow write: if isAdmin();
+      // Rules for diet history
+      match /dietHistory/{historyId} {
+         allow read, write: if request.auth.uid == userId;
       }
     }
   }
