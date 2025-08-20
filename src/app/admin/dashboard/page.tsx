@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2 } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +37,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query, orderBy, limit } from 'firebase/firestore';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 type User = {
   uid: string;
@@ -47,6 +52,7 @@ type User = {
   level: number;
   lastCompletedQuest?: Timestamp;
   role: 'user' | 'admin';
+  streak: number;
 };
 
 
@@ -57,6 +63,7 @@ export default function AdminDashboardPage() {
   const [isGeneratePlanDialogOpen, setIsGeneratePlanDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [notificationMessage, setNotificationMessage] = useState('');
+  const [bulkNotificationMessage, setBulkNotificationMessage] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -64,10 +71,11 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       try {
         const usersCollection = collection(db, 'users');
-        const usersSnapshot = await getDocs(usersCollection);
+        const q = query(usersCollection, orderBy('streak', 'desc'));
+        const usersSnapshot = await getDocs(q);
         const usersList = usersSnapshot.docs
           .map(doc => ({ uid: doc.id, ...doc.data() } as User))
-          .filter(user => user.role !== 'admin'); // Don't show admin in user list
+          // .filter(user => user.role !== 'admin'); // Option to hide admin
         setUsers(usersList);
       } catch (error) {
         console.error("Error fetching users:", error);
@@ -112,6 +120,24 @@ export default function AdminDashboardPage() {
     setIsNotifyDialogOpen(false);
     setSelectedUser(null);
   }
+  
+  const onSendBulkNotification = () => {
+    if (!bulkNotificationMessage.trim()) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Bulk notification message cannot be empty.",
+        });
+        return;
+    }
+    // TODO: Implement actual bulk notification logic
+    console.log(`Sending bulk notification to all users: "${bulkNotificationMessage}"`);
+    toast({
+        title: "Bulk Notification Sent",
+        description: `Message successfully sent to all users.`,
+    });
+    setBulkNotificationMessage('');
+  }
 
   const getRelativeTime = (timestamp?: Timestamp) => {
     if (!timestamp) return 'Never';
@@ -132,10 +158,17 @@ export default function AdminDashboardPage() {
     return 'Just now';
   };
 
-  // For now, we will consider all users active until we define inactivity rules
-  const totalUsers = users.length;
-  const activeUsers = users.length; 
+  const usersExcludingAdmin = users.filter(u => u.role !== 'admin');
+  const totalUsers = usersExcludingAdmin.length;
+  const activeUsers = usersExcludingAdmin.length; 
   const inactiveUsers = 0;
+
+  const notificationTemplates = {
+    'streak_congrats': `Congratulations on your streak! Keep up the great work, Hunter!`,
+    'workout_reminder': `Don't forget to complete your workout today. The path to power is paved with consistency.`,
+    'new_challenge': `A new global challenge has begun! Check the Community board and prove your strength.`
+  };
+
 
   return (
     <>
@@ -185,14 +218,13 @@ export default function AdminDashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => (
+                {usersExcludingAdmin.map((user) => (
                   <TableRow key={user.uid}>
                     <TableCell>
                       <div className="font-medium">{user.username} (Lvl. {user.level})</div>
                       <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
-                      {/* We'll assume 'active' for now */}
                       <Badge variant={'default'} className={'bg-green-600/20 text-green-400 border-green-600/40'}>
                         Active
                       </Badge>
@@ -227,6 +259,114 @@ export default function AdminDashboardPage() {
             )}
           </CardContent>
         </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Advanced Features</CardTitle>
+                <CardDescription>Manage gamification and system-wide notifications.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Tabs defaultValue="gamification">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="gamification"><Gamepad2 className="mr-2 h-4 w-4" />Gamification</TabsTrigger>
+                        <TabsTrigger value="notifications"><Bell className="mr-2 h-4 w-4" />Notifications</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="gamification" className="mt-4 space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Reward Settings</CardTitle>
+                                <CardDescription>Control points awarded for user actions.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="workout-points">Workout Completion Points</Label>
+                                        <Input id="workout-points" type="number" defaultValue="50" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="diet-points">Diet Logging Points</Label>
+                                        <Input id="diet-points" type="number" defaultValue="30" />
+                                    </div>
+                                </div>
+                                 <Button>Save Settings</Button>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Leaderboard</CardTitle>
+                                <CardDescription>Top performing users by current streak.</CardDescription>
+                            </CardHeader>
+                             <CardContent>
+                                {isLoading ? (
+                                    <div className="flex justify-center items-center h-24">
+                                        <Loader2 className="h-6 w-6 animate-spin" />
+                                    </div>
+                                ) : (
+                                    <ul className="space-y-3">
+                                        {users.slice(0, 5).map((user, index) => (
+                                            <li key={user.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
+                                            <div className="flex items-center gap-3">
+                                                    <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
+                                                    <Avatar className="h-10 w-10">
+                                                        <AvatarImage src={`https://placehold.co/40x40.png?text=${user.username.charAt(0)}`} data-ai-hint="warrior avatar" />
+                                                        <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <span className="font-medium text-sm">{user.username}</span>
+                                                        <p className="text-xs text-muted-foreground">Level {user.level}</p>
+                                                    </div>
+                                            </div>
+                                                <div className="flex items-center gap-1 text-sm font-semibold text-amber-500">
+                                                    {user.streak} <Flame size={14} />
+                                                </div>
+                                            </li>
+                                        ))}
+                                        {users.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No hunters on a streak yet!</p>}
+                                    </ul>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="notifications" className="mt-4 space-y-6">
+                        <Card>
+                             <CardHeader>
+                                <CardTitle>Bulk Notification</CardTitle>
+                                <CardDescription>Send a message to all active users at once.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div>
+                                    <Label htmlFor="bulk-message" className="sr-only">Bulk Message</Label>
+                                    <Textarea 
+                                        id="bulk-message"
+                                        placeholder="Type your announcement or motivational message here..."
+                                        value={bulkNotificationMessage}
+                                        onChange={(e) => setBulkNotificationMessage(e.target.value)}
+                                        rows={4}
+                                    />
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <div className="w-1/2">
+                                        <Label htmlFor="template-select">Use a template</Label>
+                                        <Select onValueChange={(value) => value && setBulkNotificationMessage(notificationTemplates[value as keyof typeof notificationTemplates])}>
+                                            <SelectTrigger id="template-select">
+                                                <SelectValue placeholder="Select a template..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="streak_congrats">Streak Congratulations</SelectItem>
+                                                <SelectItem value="workout_reminder">Workout Reminder</SelectItem>
+                                                <SelectItem value="new_challenge">New Challenge</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <Button onClick={onSendBulkNotification}><Send className="mr-2 h-4 w-4"/>Send to All Users</Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
+
       </div>
 
       <Dialog open={isNotifyDialogOpen} onOpenChange={setIsNotifyDialogOpen}>
