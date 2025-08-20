@@ -1,15 +1,17 @@
+
 'use client';
 
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dumbbell, Utensils } from "lucide-react";
+import { Dumbbell, Utensils, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { cn } from '@/lib/utils';
 import { Label } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
 
 
 type Exercise = {
@@ -18,14 +20,14 @@ type Exercise = {
     reps: number | null;
     duration: string | null;
     completed: boolean;
+    points: number;
 }
 
-// A sample workout plan that would be assigned to a new user.
 const initialWorkoutPlan: Exercise[] = [
-    { name: "Jumping Jacks", sets: 3, reps: 20, duration: null, completed: false },
-    { name: "Push-ups", sets: 3, reps: 15, duration: null, completed: false },
-    { name: "Squats", sets: 4, reps: 12, duration: null, completed: false },
-    { name: "Plank", sets: 3, reps: null, duration: "60s", completed: false },
+    { name: "Jumping Jacks", sets: 3, reps: 20, duration: null, completed: false, points: 5 },
+    { name: "Push-ups", sets: 3, reps: 15, duration: null, completed: false, points: 10 },
+    { name: "Squats", sets: 4, reps: 12, duration: null, completed: false, points: 10 },
+    { name: "Plank", sets: 3, reps: null, duration: "60s", completed: false, points: 15 },
 ];
 
 const initialDietPlan = {
@@ -37,8 +39,11 @@ const initialDietPlan = {
 
 export function DailyOverview() {
     const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>(initialWorkoutPlan);
-    const [dietLog, setDietLog] = useState('');
     const { toast } = useToast();
+    const { updateProgress, loading: userLoading } = useUser();
+    const [isCompleting, setIsCompleting] = useState(false);
+
+    const allExercisesCompleted = workoutPlan.every(ex => ex.completed);
 
     const handleToggleCompletion = (exerciseName: string) => {
         setWorkoutPlan(prevPlan => 
@@ -47,23 +52,30 @@ export function DailyOverview() {
             )
         );
     };
+    
+    const handleCompleteQuest = async () => {
+        if (!allExercisesCompleted) return;
+        setIsCompleting(true);
+        const pointsEarned = workoutPlan.reduce((total, ex) => total + ex.points, 0);
 
-    const handleLogMeal = () => {
-        if (!dietLog.trim()) {
+        try {
+            await updateProgress(pointsEarned);
+            toast({
+                title: "Daily Quest Complete!",
+                description: `You've earned ${pointsEarned} points and your streak continues!`,
+            });
+            // Here you might want to disable the button or show a completed state
+        } catch (error) {
+            console.error("Failed to update progress:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error',
-                description: 'Please enter what you ate before logging.',
+                description: 'Could not save your progress. Please try again.',
             });
-            return;
+        } finally {
+            setIsCompleting(false);
         }
-        console.log("Logged meal:", dietLog);
-        toast({
-            title: 'Meal Logged!',
-            description: 'Your diet has been updated.',
-        });
-        setDietLog('');
-    }
+    };
 
     return (
         <Card>
@@ -79,18 +91,27 @@ export function DailyOverview() {
                     </TabsList>
                     <TabsContent value="workout" className="mt-4">
                         {workoutPlan.length > 0 ? (
-                            <ul className="space-y-3">
-                                {workoutPlan.map(ex => (
-                                    <li key={ex.name} className={cn("p-3 rounded-md flex items-center gap-4 transition-colors", ex.completed ? 'bg-muted/50' : '')}>
-                                        <Checkbox id={`ex-${ex.name}`} checked={ex.completed} onCheckedChange={() => handleToggleCompletion(ex.name)} />
-                                        <label htmlFor={`ex-${ex.name}`} className="flex-1 grid grid-cols-4 items-center gap-2 cursor-pointer">
-                                            <span className="font-medium col-span-2">{ex.name}</span>
-                                            <span className="text-sm text-muted-foreground">{ex.sets} sets</span>
-                                            <span className="text-sm text-muted-foreground">{ex.reps ? `${ex.reps} reps` : ex.duration}</span>
-                                        </label>
-                                    </li>
-                                ))}
-                            </ul>
+                            <>
+                                <ul className="space-y-3">
+                                    {workoutPlan.map(ex => (
+                                        <li key={ex.name} className={cn("p-3 rounded-md flex items-center gap-4 transition-colors", ex.completed ? 'bg-muted/50' : '')}>
+                                            <Checkbox id={`ov-ex-${ex.name}`} checked={ex.completed} onCheckedChange={() => handleToggleCompletion(ex.name)} />
+                                            <label htmlFor={`ov-ex-${ex.name}`} className="flex-1 grid grid-cols-4 items-center gap-2 cursor-pointer">
+                                                <span className="font-medium col-span-2">{ex.name}</span>
+                                                <span className="text-sm text-muted-foreground">{ex.sets} sets</span>
+                                                <span className="text-sm text-muted-foreground">{ex.reps ? `${ex.reps} reps` : ex.duration}</span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {allExercisesCompleted && (
+                                    <div className="flex justify-end pt-4 mt-4 border-t">
+                                        <Button onClick={handleCompleteQuest} disabled={isCompleting || userLoading}>
+                                           {isCompleting ? <Loader2 className="animate-spin" /> : "Complete Daily Quest"}
+                                        </Button>
+                                    </div>
+                                )}
+                            </>
                         ) : (
                             <div className="text-center text-muted-foreground py-8">
                                 <p>No workout assigned for today.</p>
@@ -106,16 +127,11 @@ export function DailyOverview() {
                             <MealCard title="Snacks" meal={initialDietPlan.snacks} />
                          </div>
                          <div className="space-y-2 pt-4 border-t">
-                            <Label htmlFor='diet-log' className="text-sm font-medium">Log what you actually ate:</Label>
+                            <Label htmlFor='diet-log' className="text-sm font-medium">Log what you actually ate (optional):</Label>
                             <Textarea 
                                 id="diet-log" 
                                 placeholder="e.g., I had a salad with grilled chicken for lunch..."
-                                value={dietLog}
-                                onChange={(e) => setDietLog(e.target.value)}
                             />
-                            <div className="flex justify-end">
-                                <Button size="sm" onClick={handleLogMeal}>Log Meal</Button>
-                            </div>
                          </div>
                     </TabsContent>
                 </Tabs>

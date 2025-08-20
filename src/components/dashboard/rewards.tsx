@@ -6,62 +6,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Award, Star, Trophy, Loader2 } from "lucide-react";
 import { cn } from '@/lib/utils';
-import { auth, db } from '@/lib/firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { useUser } from '@/hooks/use-user';
 
-type RewardsData = {
-    streak: number;
-    points: number;
-};
+
+type BadgeState = {
+    beginner: boolean;
+    pro: boolean;
+    master: boolean;
+}
 
 export function Rewards() {
-    const [user, setUser] = useState<User | null>(null);
-    const [rewards, setRewards] = useState<RewardsData | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-
-    // This would eventually come from a different data source
-    const [pointsToday, setPointsToday] = useState(0); 
-
-    const [badges, setBadges] = useState({
-        beginner: true, // Auto-unlocked for everyone for now
+    const { profile, loading } = useUser();
+    const [badges, setBadges] = useState<BadgeState>({
+        beginner: false,
         pro: false,
         master: false,
     });
+    
+    // This would eventually come from a different data source, maybe daily progress tracking
+    const [pointsToday, setPointsToday] = useState(0); 
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            if (currentUser) {
-                setUser(currentUser);
-                const userDocRef = doc(db, 'users', currentUser.uid);
-                const userDoc = await getDoc(userDocRef);
-                if (userDoc.exists()) {
-                    const data = userDoc.data();
-                    setRewards({
-                        streak: data.streak || 0,
-                        points: data.points || 0,
-                    });
-                     // Logic to unlock more badges can go here
-                    if ((data.points || 0) > 5000) {
-                        setBadges(b => ({...b, pro: true}));
-                    }
-                    if ((data.points || 0) > 20000) {
-                        setBadges(b => ({...b, master: true}));
-                    }
-                }
-            } else {
-                setUser(null);
-                setRewards(null);
-            }
-            setIsLoading(false);
-        });
+        if (profile) {
+            setBadges({
+                beginner: (profile.points || 0) >= 0, // Everyone starts as a beginner
+                pro: (profile.points || 0) >= 5000,
+                master: (profile.points || 0) >= 20000,
+            });
+        }
+    }, [profile]);
 
-        return () => unsubscribe();
-    }, []);
 
-    const streakGoal = 7; // e.g., a 7-day streak goal
-
-    if (isLoading) {
+    if (loading) {
         return (
             <Card>
                 <CardHeader>
@@ -75,8 +51,9 @@ export function Rewards() {
         )
     }
 
-    const currentStreak = rewards?.streak || 0;
-    const totalPoints = rewards?.points || 0;
+    const streakGoal = 7; // e.g., a 7-day streak goal
+    const currentStreak = profile?.streak || 0;
+    const totalPoints = profile?.points || 0;
 
     return (
         <Card>

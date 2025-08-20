@@ -1,45 +1,15 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Loader2 } from "lucide-react";
-import { auth, db } from '@/lib/firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-
-type UserProfile = {
-    username: string;
-    goal: string;
-    points: number;
-};
+import { useUser } from "@/hooks/use-user";
 
 export function DashboardHeader() {
-    const [user, setUser] = useState<User | null>(null);
-    const [profile, setProfile] = useState<UserProfile | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const { profile, loading } = useUser();
 
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            if (currentUser) {
-                setUser(currentUser);
-                const userDocRef = doc(db, 'users', currentUser.uid);
-                const userDoc = await getDoc(userDocRef);
-                if (userDoc.exists()) {
-                    setProfile(userDoc.data() as UserProfile);
-                }
-            } else {
-                setUser(null);
-                setProfile(null);
-            }
-            setIsLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
-
-    if (isLoading) {
+    if (loading) {
         return (
              <header className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">

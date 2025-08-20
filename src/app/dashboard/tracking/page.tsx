@@ -1,40 +1,68 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
-// Mock data representing the current user's assigned workout plan.
-// This would typically be fetched for the logged-in user.
+
 const currentUserWorkout = [
-    { name: "Push-ups", sets: "Daily", reps: "100", duration: null, completed: true },
-    { name: "Sit-ups", sets: "Daily", reps: "100", duration: null, completed: true },
-    { name: "Squats", sets: "Daily", reps: "100", duration: null, completed: false },
-    { name: "Running", sets: "Daily", reps: "10km", duration: "60 min", completed: false },
+    { name: "Push-ups", sets: "Daily", reps: "100", duration: null, completed: false, points: 10 },
+    { name: "Sit-ups", sets: "Daily", reps: "100", duration: null, completed: false, points: 10 },
+    { name: "Squats", sets: "Daily", reps: "100", duration: null, completed: false, points: 10 },
+    { name: "Running", sets: "Daily", reps: "10km", duration: "60 min", completed: false, points: 20 },
 ];
 
 
 export default function TrackingPage() {
-    const [completedExercises, setCompletedExercises] = useState(
-        new Set(currentUserWorkout.filter(ex => ex.completed).map(ex => ex.name))
-    );
+    const { updateProgress, loading: userLoading } = useUser();
+    const { toast } = useToast();
+    const [workout, setWorkout] = useState(currentUserWorkout);
+    const [isCompleting, setIsCompleting] = useState(false);
+
+    const completedExercises = workout.filter(ex => ex.completed);
+    const allCompleted = completedExercises.length === workout.length;
 
     const handleToggleCompletion = (exerciseName: string) => {
-        setCompletedExercises(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(exerciseName)) {
-                newSet.delete(exerciseName);
-            } else {
-                newSet.add(exerciseName);
-            }
-            return newSet;
-        });
+        setWorkout(prev => 
+            prev.map(ex => 
+                ex.name === exerciseName ? { ...ex, completed: !ex.completed } : ex
+            )
+        );
+    };
+
+    const handleCompleteQuest = async () => {
+        if (!allCompleted) return;
+        setIsCompleting(true);
+        const pointsEarned = completedExercises.reduce((total, ex) => total + ex.points, 0);
+        
+        try {
+            await updateProgress(pointsEarned);
+            toast({
+                title: "Daily Quest Complete!",
+                description: `You've earned ${pointsEarned} points and increased your streak!`,
+            });
+            // Optionally reset for the next day or disable the button
+        } catch (error) {
+            console.error("Failed to update progress:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Could not save your progress. Please try again.',
+            });
+        } finally {
+            setIsCompleting(false);
+        }
     };
     
-    const progressPercentage = (completedExercises.size / currentUserWorkout.length) * 100;
+    const progressPercentage = (completedExercises.length / workout.length) * 100;
 
     return (
         <div className="space-y-8">
@@ -47,11 +75,18 @@ export default function TrackingPage() {
                 <CardHeader>
                     <CardTitle>Today's Progress</CardTitle>
                     <CardDescription>
-                        {completedExercises.size} of {currentUserWorkout.length} exercises completed. Keep going, Hunter!
+                        {completedExercises.length} of {workout.length} exercises completed. Keep going, Hunter!
                     </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                     <Progress value={progressPercentage} className="h-4" />
+                     {allCompleted && (
+                        <div className="flex justify-end pt-4">
+                            <Button onClick={handleCompleteQuest} disabled={isCompleting || userLoading}>
+                                {isCompleting ? <Loader2 className="animate-spin" /> : "Complete Daily Quest"}
+                            </Button>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -71,12 +106,12 @@ export default function TrackingPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {currentUserWorkout.map((exercise) => (
-                                <TableRow key={exercise.name} className={cn(completedExercises.has(exercise.name) && 'bg-muted/50')}>
+                            {workout.map((exercise) => (
+                                <TableRow key={exercise.name} className={cn(exercise.completed && 'bg-muted/50')}>
                                     <TableCell className="text-center">
                                         <Checkbox
                                             id={`ex-${exercise.name}`}
-                                            checked={completedExercises.has(exercise.name)}
+                                            checked={exercise.completed}
                                             onCheckedChange={() => handleToggleCompletion(exercise.name)}
                                             aria-label={`Mark ${exercise.name} as complete`}
                                         />

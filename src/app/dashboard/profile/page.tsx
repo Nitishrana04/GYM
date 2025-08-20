@@ -7,22 +7,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { auth, db } from '@/lib/firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useUser } from '@/hooks/use-user'; // Import the hook
 
 type UserProfile = {
     username: string;
     email: string;
     level: number;
-    // class is now calculated, so it's not strictly needed in the type
-    // but we can keep it for consistency
     class: string; 
 };
 
-// Function to determine class based on level
+// Function to determine class based on level is now in useUser hook
 const getClassFromLevel = (level: number): string => {
     if (level < 10) return "Rookie";
     if (level < 20) return "Hunter";
@@ -38,34 +36,18 @@ const getClassFromLevel = (level: number): string => {
 
 
 export default function ProfilePage() {
-    const [user, setUser] = useState<User | null>(null);
+    const { user, profile: initialProfile, loading } = useUser(); // Use the hook
     const [profile, setProfile] = useState<UserProfile | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            if (currentUser) {
-                setUser(currentUser);
-                const userDocRef = doc(db, 'users', currentUser.uid);
-                const userDoc = await getDoc(userDocRef);
-                if (userDoc.exists()) {
-                    const data = userDoc.data() as Omit<UserProfile, 'class'>;
-                    const calculatedClass = getClassFromLevel(data.level);
-                    setProfile({ ...data, class: calculatedClass });
-                } else {
-                    console.log("User document not found in Firestore.");
-                }
-            } else {
-                setUser(null);
-                setProfile(null);
-            }
-            setIsLoading(false);
-        });
+        if (initialProfile) {
+            const calculatedClass = getClassFromLevel(initialProfile.level);
+            setProfile({ ...initialProfile, class: calculatedClass });
+        }
+    }, [initialProfile]);
 
-        return () => unsubscribe();
-    }, []);
 
     const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (profile) {
@@ -78,12 +60,10 @@ export default function ProfilePage() {
         setIsSaving(true);
         try {
             const userDocRef = doc(db, 'users', user.uid);
-            // Only save fields the user can actually change.
-            // Level and class are automated.
             const dataToSave = {
                 username: profile.username,
                 email: profile.email,
-                // level and class are not saved from here.
+                goal: profile.goal,
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({
@@ -102,7 +82,7 @@ export default function ProfilePage() {
         }
     };
 
-    if (isLoading) {
+    if (loading) {
         return (
             <div className="flex justify-center items-center h-full">
                 <Loader2 className="h-8 w-8 animate-spin" />
