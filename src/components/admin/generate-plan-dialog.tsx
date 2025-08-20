@@ -3,6 +3,8 @@
 
 import { useState } from 'react';
 import type { DayProps } from 'react-day-picker';
+import { DayPicker, useDayRender } from 'react-day-picker';
+
 import {
   Dialog,
   DialogContent,
@@ -20,6 +22,7 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Calendar } from '../ui/calendar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 
 type User = {
@@ -85,9 +88,16 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
     }
     
     function CustomDay(props: DayProps) {
+        const buttonRef = React.useRef<HTMLButtonElement>(null);
+        const dayRender = useDayRender(props.date, props.displayMonth, buttonRef);
+        
         const dateStr = props.date.toISOString().split('T')[0];
         const plan = assignedPlans[dateStr];
         
+        if (dayRender.isOutside) {
+            return <div {...dayRender.divProps} />;
+        }
+
         if (plan) {
             const tooltipContent = [
                 plan.workout && 'Workout Assigned',
@@ -98,13 +108,17 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                  <TooltipProvider delayDuration={0}>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                             <div className={cn(
-                                "relative h-9 w-9 p-0 font-normal flex items-center justify-center",
-                                props.classNames.day
-                             )}>
+                             <button
+                                ref={buttonRef}
+                                {...dayRender.buttonProps}
+                                className={cn(
+                                    dayRender.buttonProps.className,
+                                    "relative"
+                                )}
+                             >
                                 <span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-green-500"></span>
                                 {props.date.getDate()}
-                            </div>
+                            </button>
                         </TooltipTrigger>
                         <TooltipContent>
                             <p className="flex items-center gap-2"><CheckCircle2 size={14}/> {tooltipContent}</p>
@@ -114,8 +128,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
             );
         }
 
-        // Render default day
-        return <div className={cn("h-9 w-9 p-0 font-normal", props.classNames.day)}>{props.date.getDate()}</div>;
+        return <button ref={buttonRef} {...dayRender.buttonProps} />;
     }
 
 
