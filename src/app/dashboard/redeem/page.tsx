@@ -63,21 +63,21 @@ export default function RedeemPage() {
         setIsRedeeming(true);
 
         try {
-            await redeemPoints(amount);
+            await redeemPoints(amount, upiId);
             toast({
-                title: 'Redemption Successful!',
-                description: `₹${redeemAmountInRupees.toLocaleString()} has been sent to ${upiId}. The points have been deducted from your account.`
+                title: 'Request Submitted!',
+                description: `Your redemption request for ${amount.toLocaleString()} points has been sent for approval.`
             });
             setRedeemAmount('');
             setUpiId('');
         } catch (error) {
-             let errorMessage = "An error occurred while redeeming points.";
+             let errorMessage = "An error occurred while submitting your request.";
             if (error instanceof Error) {
                 errorMessage = error.message;
             }
             toast({
                 variant: 'destructive',
-                title: 'Redemption Failed',
+                title: 'Request Failed',
                 description: errorMessage,
             });
         } finally {
@@ -110,13 +110,13 @@ export default function RedeemPage() {
             <Card className="max-w-2xl mx-auto">
                 <CardHeader>
                     <CardTitle>Redeem for Cash</CardTitle>
-                    <CardDescription>Convert your points to real money via UPI transfer.</CardDescription>
+                    <CardDescription>Convert your points to real money via UPI transfer. Requests are reviewed by an admin.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="p-4 rounded-lg bg-muted text-center">
                         <p className="text-sm font-bold text-muted-foreground">CONVERSION RATE</p>
                         <p className="text-2xl font-bold">{CONVERSION_RATE.toLocaleString()} Points = ₹1</p>
-                        <p className="text-lg text-green-400 font-semibold mt-2">Your balance is worth: ₹{rupeesEquivalent}</p>
+                         <p className="text-lg text-green-400 font-semibold mt-2">Your balance is worth: ₹{rupeesEquivalent}</p>
                     </div>
 
                     {!canRedeem && (
@@ -162,7 +162,7 @@ export default function RedeemPage() {
                         disabled={!canRedeem || isRedeeming}
                         onClick={handleRedeem}
                     >
-                         {isRedeeming ? <Loader2 className="animate-spin" /> : "Redeem Now"}
+                         {isRedeeming ? <Loader2 className="animate-spin" /> : "Submit Redemption Request"}
                     </Button>
                 </CardFooter>
             </Card>

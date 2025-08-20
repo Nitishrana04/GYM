@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, Timestamp, query, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query, where, updateDoc, doc, orderBy } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -56,9 +56,20 @@ type User = {
   streak: number;
 };
 
+type RedemptionRequest = {
+    id: string;
+    userId: string;
+    username: string;
+    pointsRedeemed: number;
+    upiId: string;
+    requestedAt: Timestamp;
+    status: 'pending' | 'approved' | 'rejected';
+}
+
 
 export default function AdminDashboardPage() {
   const [users, setUsers] = useState<User[]>([]);
+  const [redemptionRequests, setRedemptionRequests] = useState<RedemptionRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
   const [isGeneratePlanDialogOpen, setIsGeneratePlanDialogOpen] = useState(false);
@@ -67,30 +78,37 @@ export default function AdminDashboardPage() {
   const [bulkNotificationMessage, setBulkNotificationMessage] = useState('');
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchUsers = async () => {
+  const fetchDashboardData = async () => {
       setIsLoading(true);
       try {
         const usersCollection = collection(db, 'users');
-        const q = query(usersCollection);
-        const usersSnapshot = await getDocs(q);
+        const usersQuery = query(usersCollection);
+        const usersSnapshot = await getDocs(usersQuery);
         const usersList = usersSnapshot.docs
           .map(doc => ({ uid: doc.id, ...doc.data() } as User))
         setUsers(usersList);
+
+        const requestsCollection = collection(db, 'redemptionRequests');
+        const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
+        const requestsSnapshot = await getDocs(requestsQuery);
+        const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
+        setRedemptionRequests(requestsList);
+
       } catch (error) {
-        console.error("Error fetching users:", error);
+        console.error("Error fetching data:", error);
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Failed to fetch user data.",
+          description: "Failed to fetch dashboard data.",
         });
       } finally {
         setIsLoading(false);
       }
-    };
+  };
 
-    fetchUsers();
-  }, [toast]);
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
   
   const handleOpenDialog = (user: User, dialog: 'notify' | 'generate') => {
     setSelectedUser(user);
@@ -137,6 +155,26 @@ export default function AdminDashboardPage() {
         description: `Message successfully sent to all users.`,
     });
     setBulkNotificationMessage('');
+  }
+
+  const handleRedemptionRequest = async (requestId: string, newStatus: 'approved' | 'rejected') => {
+    try {
+        const requestDocRef = doc(db, 'redemptionRequests', requestId);
+        await updateDoc(requestDocRef, { status: newStatus });
+        toast({
+            title: `Request ${newStatus}`,
+            description: `The redemption request has been successfully ${newStatus}.`,
+        });
+        // Refresh data
+        fetchDashboardData();
+    } catch (error) {
+         console.error(`Error updating request status:`, error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to update the request status.",
+        });
+    }
   }
 
   const getRelativeTime = (timestamp?: Timestamp) => {
@@ -195,6 +233,46 @@ export default function AdminDashboardPage() {
           <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${totalUsers > 0 ? Math.round((inactiveUsers/totalUsers) * 100) : 0}% of all users`} />
            <AdminStatCard title="Total Points in System" value={totalSystemPoints.toLocaleString()} icon={Coins} description="Sum of all user points" />
         </div>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Hourglass size={20} />Pending Redemptions</CardTitle>
+                <CardDescription>Review and approve or reject user point redemption requests.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-24"><Loader2 className="h-6 w-6 animate-spin" /></div>
+                ) : redemptionRequests.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>User</TableHead>
+                                <TableHead>Points</TableHead>
+                                <TableHead>UPI ID</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {redemptionRequests.map(req => (
+                                <TableRow key={req.id}>
+                                    <TableCell className="font-medium">{req.username}</TableCell>
+                                    <TableCell className="font-semibold text-yellow-400">{req.pointsRedeemed.toLocaleString()}</TableCell>
+                                    <TableCell>{req.upiId}</TableCell>
+                                    <TableCell>{req.requestedAt.toDate().toLocaleDateString()}</TableCell>
+                                    <TableCell className="text-right space-x-2">
+                                        <Button variant="outline" size="sm" className="text-green-400 border-green-400/50 hover:bg-green-400/10 hover:text-green-300" onClick={() => handleRedemptionRequest(req.id, 'approved')}><CheckCircle size={14} className="mr-1" /> Approve</Button>
+                                        <Button variant="destructive" size="sm" onClick={() => handleRedemptionRequest(req.id, 'rejected')}><XCircle size={14} className="mr-1" /> Reject</Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                ) : (
+                    <p className="text-center text-sm text-muted-foreground py-4">No pending redemption requests.</p>
+                )}
+            </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
