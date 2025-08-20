@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { DayProps } from 'react-day-picker';
-import { DayPicker, useDayRender } from 'react-day-picker';
+import { useDayRender } from 'react-day-picker';
 
 import {
   Dialog,
@@ -188,8 +188,8 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                         modifiers={{ assigned: assignedPlanDates }}
                         modifiersStyles={{
                              assigned: {
-                                backgroundColor: 'hsl(var(--primary) / 0.2)',
-                                color: 'hsl(var(--primary-foreground))',
+                                backgroundColor: 'hsl(var(--destructive) / 0.2)',
+                                color: 'hsl(var(--destructive-foreground))',
                             }
                         }}
                         components={{
@@ -197,7 +197,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                         }}
                     />
                      <div className="mt-4 text-xs text-muted-foreground space-y-2 text-center">
-                        <p className="flex items-center gap-2"><span className="h-4 w-4 rounded-full bg-primary/20 block"></span> Date with assigned plan.</p>
+                        <p className="flex items-center gap-2"><span className="h-4 w-4 rounded-full bg-destructive/20 block border border-destructive"></span> Date with assigned plan.</p>
                         <p>Select a date to generate a new plan.</p>
                     </div>
                 </div>
