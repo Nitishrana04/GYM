@@ -5,12 +5,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { workouts } from '@/components/admin/mock-data'; // Using mock data for now
 
-// We'll use Sung Jin-Woo's (ID '1') workout as the default for this page.
-const currentUserWorkout = workouts['1'];
+// Mock data representing the current user's assigned workout plan.
+// This would typically be fetched for the logged-in user.
+const currentUserWorkout = [
+    { name: "Push-ups", sets: "Daily", reps: "100", duration: null, completed: true },
+    { name: "Sit-ups", sets: "Daily", reps: "100", duration: null, completed: true },
+    { name: "Squats", sets: "Daily", reps: "100", duration: null, completed: false },
+    { name: "Running", sets: "Daily", reps: "10km", duration: "60 min", completed: false },
+];
+
 
 export default function TrackingPage() {
     const [completedExercises, setCompletedExercises] = useState(
