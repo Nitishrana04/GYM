@@ -12,7 +12,7 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
-  email: z.string().email({ message: 'Please enter a valid email.' }),
+  email: z.string().min(1, { message: 'Please enter your email or username.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
@@ -31,16 +31,31 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    
+
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    // For now, any login is successful for demonstration
-    toast({
-        title: "Login Successful",
-        description: "Welcome back, Hunter!",
-    });
-    router.push('/dashboard');
+    if (values.email === 'admin' && values.password === 'password123') {
+        toast({
+            title: "Admin Login Successful",
+            description: "Redirecting to the admin dashboard.",
+        });
+        router.push('/admin/dashboard');
+    } else if (z.string().email().safeParse(values.email).success) {
+        // For now, any other valid email is a successful user login for demonstration
+        toast({
+            title: "Login Successful",
+            description: "Welcome back, Hunter!",
+        });
+        router.push('/dashboard');
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Login Failed",
+            description: "Invalid credentials. Please try again.",
+        });
+    }
+
 
     setIsLoading(false);
   }
@@ -53,9 +68,9 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>Email or Username</FormLabel>
               <FormControl>
-                <Input placeholder="hunter@email.com" {...field} />
+                <Input placeholder="hunter@email.com or admin" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
