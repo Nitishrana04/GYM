@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { AdminStatCard } from '@/components/admin/admin-stat-card';
+import { GeneratePlanDialog } from '@/components/admin/generate-plan-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
@@ -53,6 +54,7 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
+  const [isGeneratePlanDialogOpen, setIsGeneratePlanDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [notificationMessage, setNotificationMessage] = useState('');
   const { toast } = useToast();
@@ -81,13 +83,17 @@ export default function AdminDashboardPage() {
 
     fetchUsers();
   }, [toast]);
-
-  const handleSendNotification = (user: User) => {
+  
+  const handleOpenDialog = (user: User, dialog: 'notify' | 'generate') => {
     setSelectedUser(user);
-    setIsNotifyDialogOpen(true);
-  };
+    if (dialog === 'notify') {
+        setIsNotifyDialogOpen(true);
+    } else {
+        setIsGeneratePlanDialogOpen(true);
+    }
+  }
 
-  const onSend = () => {
+  const onSendNotification = () => {
     if (!notificationMessage.trim()) {
         toast({
             variant: "destructive",
@@ -203,13 +209,13 @@ export default function AdminDashboardPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Generate Plan</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleOpenDialog(user, 'generate')}>Generate Plan</DropdownMenuItem>
                           <DropdownMenuItem asChild>
                             <Link href={`/admin/users/${user.uid}`}>View Progress</Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem>Edit User</DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => handleSendNotification(user)}>Send Notification</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleOpenDialog(user, 'notify')}>Send Notification</DropdownMenuItem>
                            <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Suspend User</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -222,6 +228,7 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
       <Dialog open={isNotifyDialogOpen} onOpenChange={setIsNotifyDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
@@ -246,13 +253,19 @@ export default function AdminDashboardPage() {
             </div>
             <DialogFooter>
             <Button variant="outline" onClick={() => setIsNotifyDialogOpen(false)}>Cancel</Button>
-            <Button onClick={onSend}>
+            <Button onClick={onSendNotification}>
                 <Send className="mr-2 h-4 w-4"/>
                 Send Notification
             </Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <GeneratePlanDialog
+        isOpen={isGeneratePlanDialogOpen}
+        setIsOpen={setIsGeneratePlanDialogOpen}
+        user={selectedUser}
+       />
     </>
   );
 }
