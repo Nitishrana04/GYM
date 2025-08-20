@@ -34,14 +34,6 @@ const rewards = [
         cost: 15000,
         image: 'https://placehold.co/600x400.png',
         imageHint: 'gold medal'
-    },
-     {
-        id: 'consultation',
-        title: 'Personal Trainer Session',
-        description: 'A 30-minute consultation with a certified personal trainer.',
-        cost: 25000,
-        image: 'https://placehold.co/600x400.png',
-        imageHint: 'personal trainer'
     }
 ];
 
@@ -112,7 +104,7 @@ export default function RedeemPage() {
             </Alert>
 
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {rewards.map(reward => (
                     <Card key={reward.id} className="flex flex-col">
                         <CardHeader>
