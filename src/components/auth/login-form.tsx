@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -41,24 +42,17 @@ export function LoginForm() {
             description: "Redirecting to the admin dashboard.",
         });
         router.push('/admin/dashboard');
-        // No need to set loading to false, as the page will navigate away
     } else {
-        // For demonstration, any other email-like input is a user
-        if (z.string().email().safeParse(values.email).success || values.email !== 'admin') {
-            toast({
-                title: "Login Successful",
-                description: "Welcome back, Hunter!",
-            });
-            router.push('/dashboard');
-        } else {
-            toast({
-                variant: "destructive",
-                title: "Login Failed",
-                description: "Invalid credentials. Please try again.",
-            });
-            setIsLoading(false); // Only set loading false on failure
-        }
+        toast({
+            title: "Login Successful",
+            description: "Welcome back, Hunter!",
+        });
+        router.push('/dashboard');
     }
+    
+    // Set loading to false after attempting to log in.
+    // The page will navigate away on success before this is noticeable.
+    setIsLoading(false);
   }
 
   return (
