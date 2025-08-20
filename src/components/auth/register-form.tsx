@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -10,6 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { auth, db } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 
 const formSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
@@ -34,16 +38,44 @@ export function RegisterForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-    toast({
-        title: "Registration Successful",
-        description: "Your account has been created. Please log in.",
-    });
-    router.push('/login');
+      // Create a user document in Firestore
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        username: values.username,
+        email: values.email,
+        level: 1,
+        points: 0,
+        streak: 0,
+        goal: "Not Set",
+        createdAt: new Date(),
+      });
+      
+      toast({
+          title: "Registration Successful",
+          description: "Your account has been created. Please log in.",
+      });
+      router.push('/login');
 
-    setIsLoading(false);
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      let errorMessage = "An unknown error occurred during registration.";
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = "This email address is already in use.";
+      } else if (error.code === 'auth/weak-password') {
+        errorMessage = "The password is too weak.";
+      }
+      toast({
+          variant: "destructive",
+          title: "Registration Failed",
+          description: errorMessage,
+      });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (
