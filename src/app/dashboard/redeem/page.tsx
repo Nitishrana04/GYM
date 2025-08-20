@@ -118,7 +118,7 @@ export default function RedeemPage() {
                         <p className="text-lg font-semibold mt-2">Your balance is worth: <span className="text-green-400">₹{rupeesEquivalent.toLocaleString()}</span></p>
                     </div>
 
-                    {!canRedeem ? (
+                    {!canRedeem && (
                          <Alert variant="destructive">
                             <ShieldAlert className="h-4 w-4" />
                             <AlertTitle>Not Eligible for Redemption</AlertTitle>
@@ -126,32 +126,34 @@ export default function RedeemPage() {
                                 You need at least <strong className="text-destructive-foreground">{MINIMUM_REDEEM_POINTS.toLocaleString()} points</strong> to start redeeming. Keep up the grind!
                             </AlertDescription>
                         </Alert>
-                    ) : (
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="upi-id">Your UPI ID</Label>
-                                <Input 
-                                    id="upi-id"
-                                    placeholder="yourname@bank"
-                                    value={upiId}
-                                    onChange={(e) => setUpiId(e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="redeem-amount">Points to Redeem</Label>
-                                <Input 
-                                    id="redeem-amount" 
-                                    type="number" 
-                                    placeholder={`e.g., ${MINIMUM_REDEEM_POINTS}`}
-                                    value={redeemAmount}
-                                    onChange={(e) => setRedeemAmount(e.target.value)}
-                                />
-                                {redeemAmountInRupees > 0 && (
-                                     <p className="text-sm text-muted-foreground text-right">You will get: <span className="font-bold text-green-400">₹{redeemAmountInRupees.toLocaleString()}</span></p>
-                                )}
-                            </div>
-                        </div>
                     )}
+                    
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="upi-id">Your UPI ID</Label>
+                            <Input 
+                                id="upi-id"
+                                placeholder="yourname@bank"
+                                value={upiId}
+                                onChange={(e) => setUpiId(e.target.value)}
+                                disabled={!canRedeem}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="redeem-amount">Points to Redeem</Label>
+                            <Input 
+                                id="redeem-amount" 
+                                type="number" 
+                                placeholder={`e.g., ${MINIMUM_REDEEM_POINTS}`}
+                                value={redeemAmount}
+                                onChange={(e) => setRedeemAmount(e.target.value)}
+                                disabled={!canRedeem}
+                            />
+                            {redeemAmountInRupees > 0 && (
+                                 <p className="text-sm text-muted-foreground text-right">You will get: <span className="font-bold text-green-400">₹{redeemAmountInRupees.toLocaleString()}</span></p>
+                            )}
+                        </div>
+                    </div>
                 </CardContent>
                 <CardFooter>
                     <Button 
