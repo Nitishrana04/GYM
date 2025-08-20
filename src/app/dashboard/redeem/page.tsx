@@ -136,7 +136,7 @@ export default function RedeemPage() {
                                 placeholder="yourname@bank"
                                 value={upiId}
                                 onChange={(e) => setUpiId(e.target.value)}
-                                disabled={!canRedeem}
+                                disabled={!canRedeem || isRedeeming}
                             />
                         </div>
                         <div className="space-y-2">
@@ -147,7 +147,7 @@ export default function RedeemPage() {
                                 placeholder={`e.g., ${MINIMUM_REDEEM_POINTS}`}
                                 value={redeemAmount}
                                 onChange={(e) => setRedeemAmount(e.target.value)}
-                                disabled={!canRedeem}
+                                disabled={!canRedeem || isRedeeming}
                             />
                             {redeemAmountInRupees > 0 && (
                                  <p className="text-sm text-muted-foreground text-right">You will get: <span className="font-bold text-green-400">₹{redeemAmountInRupees.toLocaleString()}</span></p>
