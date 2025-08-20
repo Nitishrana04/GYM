@@ -23,7 +23,9 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Calendar } from '../ui/calendar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { db } from '@/lib/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 
 
 type User = {
@@ -49,12 +51,21 @@ const assignedPlans: Record<string, { workout?: boolean; diet?: boolean }> = {
 
 const assignedPlanDates = Object.keys(assignedPlans).map(dateStr => new Date(dateStr));
 
+function formatDate(date: Date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDialogProps) {
     const [isGenerating, setIsGenerating] = useState(false);
+    const [isAssigning, setIsAssigning] = useState(false);
     const [workoutPlan, setWorkoutPlan] = useState('');
     const [dietPlan, setDietPlan] = useState('');
     const [dietType, setDietType] = useState<'veg' | 'non-veg'>('veg');
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+    const { toast } = useToast();
 
     const handleGenerateWorkout = async () => {
         setIsGenerating(true);
@@ -72,7 +83,6 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         setIsGenerating(false);
     }
     
-    // Reset state when dialog closes
     const handleOpenChange = (open: boolean) => {
         if (!open) {
             setWorkoutPlan('');
@@ -82,10 +92,42 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         setIsOpen(open);
     }
     
-    const handleAssignPlan = () => {
-        // TODO: Implement logic to save the generated plans to the user's document for the selectedDate
-        console.log(`Assigning plan to ${user?.username} for ${selectedDate?.toDateString()}`);
-        handleOpenChange(false);
+    const handleAssignPlan = async () => {
+        if (!user || !selectedDate || (!workoutPlan && !dietPlan)) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'User, date, and at least one plan must be set.',
+            });
+            return;
+        }
+
+        setIsAssigning(true);
+        try {
+            const planId = formatDate(selectedDate);
+            const planDocRef = doc(db, `users/${user.uid}/plans`, planId);
+
+            await setDoc(planDocRef, {
+                date: selectedDate,
+                workoutPlan: workoutPlan || null,
+                dietPlan: dietPlan || null
+            }, { merge: true });
+
+            toast({
+                title: 'Plan Assigned!',
+                description: `${user.username}'s plan for ${selectedDate.toLocaleDateString()} has been saved.`,
+            });
+            handleOpenChange(false);
+        } catch (error) {
+            console.error('Error assigning plan:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Failed to assign the plan. Please try again.',
+            });
+        } finally {
+            setIsAssigning(false);
+        }
     }
     
     function CustomDay(props: DayProps) {
@@ -223,7 +265,9 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                     
                     <DialogFooter className="mt-4">
                         <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-                        <Button onClick={handleAssignPlan} disabled={!selectedDate}>Assign Plan</Button>
+                        <Button onClick={handleAssignPlan} disabled={isAssigning || !selectedDate || (!workoutPlan && !dietPlan)}>
+                            {isAssigning ? <Loader2 className="animate-spin"/> : 'Assign Plan'}
+                        </Button>
                     </DialogFooter>
                 </div>
             </DialogContent>

@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dumbbell, Utensils, Loader2 } from "lucide-react";
@@ -12,6 +12,7 @@ import { Textarea } from '../ui/textarea';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
+import { usePlan } from '@/hooks/use-plan'; // Import the new hook
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 
@@ -31,24 +32,15 @@ type DietLog = {
     snacks: string;
 };
 
-const initialWorkoutPlan: Exercise[] = [
-    { name: "Jumping Jacks", sets: 3, reps: 20, duration: null, completed: false, points: 5 },
-    { name: "Push-ups", sets: 3, reps: 15, duration: null, completed: false, points: 10 },
-    { name: "Squats", sets: 4, reps: 12, duration: null, completed: false, points: 10 },
-    { name: "Plank", sets: 3, reps: null, duration: "60s", completed: false, points: 15 },
-];
-
-const initialDietPlan = {
-    morning: { veg: "Oatmeal with fruits", nonVeg: "Scrambled Eggs" },
-    lunch: { veg: "Quinoa Salad", nonVeg: "Grilled Chicken Salad" },
-    dinner: { veg: "Lentil Soup", nonVeg: "Fish with Veggies" },
-    snacks: { veg: "Yogurt", nonVeg: "Protein Shake" },
-};
 
 export function DailyOverview() {
-    const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>(initialWorkoutPlan);
     const { toast } = useToast();
-    const { updateProgress, loading: userLoading, hasCompletedQuestToday, logDiet, hasLoggedDietToday } = useUser();
+    const { user, updateProgress, loading: userLoading, hasCompletedQuestToday, logDiet, hasLoggedDietToday } = useUser();
+    const { plan, loading: planLoading } = usePlan(user?.uid);
+
+    const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>([]);
+    const [dietPlan, setDietPlan] = useState<any>(null); // Simplified for now
+    
     const [isCompleting, setIsCompleting] = useState(false);
     const [isLoggingDiet, setIsLoggingDiet] = useState(false);
     const [dietLog, setDietLog] = useState<DietLog>({
@@ -58,7 +50,34 @@ export function DailyOverview() {
         snacks: ''
     });
 
-    const allExercisesCompleted = workoutPlan.every(ex => ex.completed);
+    useEffect(() => {
+        if (plan?.workoutPlan) {
+            // A simple parser for the workout plan string. This should be made more robust.
+            const parsedExercises: Exercise[] = plan.workoutPlan.split('\n')
+                .filter(line => line.startsWith('- '))
+                .map(line => ({
+                    name: line.replace(/- /g, '').split('(')[0]?.trim() || 'Unknown Exercise',
+                    sets: parseInt(line.match(/(\d+)x/)?.[1] || '3'),
+                    reps: parseInt(line.match(/x(\d+)/)?.[1] || '0') || null,
+                    duration: line.match(/\d+s/)?.[0] || null,
+                    completed: false,
+                    points: 10, // Assign default points
+                }));
+            setWorkoutPlan(parsedExercises);
+        } else {
+            setWorkoutPlan([]);
+        }
+
+        if (plan?.dietPlan) {
+            // For now, we'll just display the raw diet plan text.
+            setDietPlan(plan.dietPlan);
+        } else {
+            setDietPlan(null);
+        }
+    }, [plan]);
+
+
+    const allExercisesCompleted = workoutPlan.length > 0 && workoutPlan.every(ex => ex.completed);
 
     const handleToggleCompletion = (exerciseName: string) => {
         setWorkoutPlan(prevPlan => 
@@ -124,6 +143,9 @@ export function DailyOverview() {
         }
     }
 
+    const isLoading = userLoading || planLoading;
+
+
     return (
         <Card>
             <CardHeader>
@@ -131,6 +153,11 @@ export function DailyOverview() {
                 <CardDescription>Your daily workout and diet objectives.</CardDescription>
             </CardHeader>
             <CardContent>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                    </div>
+                ) : (
                 <Tabs defaultValue="workout" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="workout"><Dumbbell className="mr-2 h-4 w-4" />Workout</TabsTrigger>
@@ -167,23 +194,28 @@ export function DailyOverview() {
                         ) : (
                             <div className="text-center text-muted-foreground py-8">
                                 <p>No workout assigned for today.</p>
-                                <Button variant="link">Generate a new workout</Button>
+                                <p className="text-xs">An admin can assign you a plan from the dashboard.</p>
                             </div>
                         )}
                     </TabsContent>
                     <TabsContent value="diet" className="mt-4 space-y-4">
-                        {hasLoggedDietToday ? (
+                       {hasLoggedDietToday ? (
                              <div className="text-center text-green-500 py-8">
                                 <p className='font-bold text-lg'>Diet Logged for Today!</p>
                                 <p>You can view your history on the tracking page.</p>
                             </div>
-                        ) : (
+                        ) : dietPlan ? (
                             <>
+                               <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                                    <h4 className="font-semibold">Assigned Diet Plan</h4>
+                                    <p className="text-sm whitespace-pre-wrap">{dietPlan}</p>
+                                </div>
+                                <h4 className="font-semibold pt-4 border-t">Log Your Meals</h4>
                                 <Accordion type="multiple" className="w-full" defaultValue={['morning']}>
-                                    <DietAccordionItem meal="morning" title="Morning" plan={initialDietPlan.morning} value={dietLog.morning} onChange={handleDietLogChange} />
-                                    <DietAccordionItem meal="lunch" title="Lunch" plan={initialDietPlan.lunch} value={dietLog.lunch} onChange={handleDietLogChange} />
-                                    <DietAccordionItem meal="dinner" title="Dinner" plan={initialDietPlan.dinner} value={dietLog.dinner} onChange={handleDietLogChange} />
-                                    <DietAccordionItem meal="snacks" title="Snacks" plan={initialDietPlan.snacks} value={dietLog.snacks} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="morning" title="Morning" value={dietLog.morning} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="lunch" title="Lunch" value={dietLog.lunch} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="dinner" title="Dinner" value={dietLog.dinner} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="snacks" title="Snacks" value={dietLog.snacks} onChange={handleDietLogChange} />
                                 </Accordion>
                                 <div className="flex justify-end pt-4 mt-4 border-t">
                                     <Button onClick={handleLogDiet} disabled={isLoggingDiet || userLoading || hasLoggedDietToday}>
@@ -191,9 +223,15 @@ export function DailyOverview() {
                                     </Button>
                                 </div>
                             </>
+                        ) : (
+                             <div className="text-center text-muted-foreground py-8">
+                                <p>No diet plan assigned for today.</p>
+                                <p className="text-xs">An admin can assign you a plan from the dashboard.</p>
+                            </div>
                         )}
                     </TabsContent>
                 </Tabs>
+                )}
             </CardContent>
         </Card>
     );
@@ -202,21 +240,15 @@ export function DailyOverview() {
 interface DietAccordionProps {
     meal: keyof DietLog;
     title: string;
-    plan: { veg: string; nonVeg: string };
     value: string;
     onChange: (meal: keyof DietLog, value: string) => void;
 }
 
-function DietAccordionItem({ meal, title, plan, value, onChange }: DietAccordionProps) {
+function DietAccordionItem({ meal, title, value, onChange }: DietAccordionProps) {
     return (
         <AccordionItem value={meal}>
             <AccordionTrigger>{title}</AccordionTrigger>
             <AccordionContent className="space-y-4">
-                <div className="p-3 bg-muted/50 rounded-lg text-xs">
-                    <h4 className="font-semibold mb-1">Recommended</h4>
-                    <p><span className="font-medium text-muted-foreground">Veg:</span> {plan.veg}</p>
-                    <p><span className="font-medium text-muted-foreground">Non-Veg:</span> {plan.nonVeg}</p>
-                </div>
                  <Textarea 
                     placeholder={`What did you actually have for ${title.toLowerCase()}?`} 
                     value={value}
