@@ -16,13 +16,13 @@ const MessageSchema = z.object({
     text: z.string(),
 });
 
-export const ChatInputSchema = z.object({
+const ChatInputSchema = z.object({
   history: z.array(MessageSchema),
   question: z.string().describe('The user\'s current question.'),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-export const ChatOutputSchema = z.object({
+const ChatOutputSchema = z.object({
   response: z.string().describe('The AI\'s response to the user.'),
 });
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
