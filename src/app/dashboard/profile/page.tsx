@@ -17,9 +17,25 @@ type UserProfile = {
     username: string;
     email: string;
     level: number;
-    class: string;
-    // Add other fields from your user document here
+    // class is now calculated, so it's not strictly needed in the type
+    // but we can keep it for consistency
+    class: string; 
 };
+
+// Function to determine class based on level
+const getClassFromLevel = (level: number): string => {
+    if (level < 10) return "Rookie";
+    if (level < 20) return "Hunter";
+    if (level < 30) return "Knight";
+    if (level < 40) return "Elite Knight";
+    if (level < 50) return "Ranger";
+    if (level < 60) return "Assassin";
+    if (level < 70) return "Mage";
+    if (level < 80) return "Archmage";
+    if (level < 90) return "Monarch";
+    return "Ruler";
+};
+
 
 export default function ProfilePage() {
     const [user, setUser] = useState<User | null>(null);
@@ -35,9 +51,10 @@ export default function ProfilePage() {
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const userDoc = await getDoc(userDocRef);
                 if (userDoc.exists()) {
-                    setProfile(userDoc.data() as UserProfile);
+                    const data = userDoc.data() as Omit<UserProfile, 'class'>;
+                    const calculatedClass = getClassFromLevel(data.level);
+                    setProfile({ ...data, class: calculatedClass });
                 } else {
-                    // Handle case where user exists in Auth but not in Firestore
                     console.log("User document not found in Firestore.");
                 }
             } else {
@@ -61,10 +78,12 @@ export default function ProfilePage() {
         setIsSaving(true);
         try {
             const userDocRef = doc(db, 'users', user.uid);
-            // Ensure level is saved as a number
+            // Only save fields the user can actually change.
+            // Level and class are automated.
             const dataToSave = {
-                ...profile,
-                level: Number(profile.level) || 1,
+                username: profile.username,
+                email: profile.email,
+                // level and class are not saved from here.
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({
@@ -123,11 +142,11 @@ export default function ProfilePage() {
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="level">Level</Label>
-                            <Input id="level" type="number" value={profile?.level || 1} onChange={handleProfileChange} />
+                            <Input id="level" type="number" value={profile?.level || 1} disabled />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="class">Class</Label>
-                            <Input id="class" value={profile?.class || 'N/A'} onChange={handleProfileChange} />
+                            <Input id="class" value={profile?.class || 'N/A'} disabled />
                         </div>
                     </div>
                     <Button className="bg-accent hover:bg-accent/90" onClick={handleSaveChanges} disabled={isSaving}>
