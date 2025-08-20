@@ -25,7 +25,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
 
 
 type User = {
@@ -108,7 +108,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
             const planDocRef = doc(db, `users/${user.uid}/plans`, planId);
 
             await setDoc(planDocRef, {
-                date: selectedDate,
+                date: Timestamp.fromDate(selectedDate),
                 workoutPlan: workoutPlan || null,
                 dietPlan: dietPlan || null
             }, { merge: true });
