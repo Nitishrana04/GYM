@@ -14,6 +14,7 @@ export type UserProfile = {
   email: string;
   goal: string;
   level: number;
+  points: number;
   lastCompletedQuest?: Timestamp;
   lastLoggedDiet?: Timestamp;
   role: 'user' | 'admin';
@@ -35,12 +36,19 @@ export type DietLog = {
     snacks: string;
 };
 
+export type RedemptionLog = {
+    id: string;
+    redeemedAt: Timestamp;
+    pointsRedeemed: number;
+};
+
 
 export default function UserProgressPage({ params }: { params: { userId: string } }) {
   const { userId } = use(params);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
+  const [redemptionHistory, setRedemptionHistory] = useState<RedemptionLog[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -60,6 +68,7 @@ export default function UserProgressPage({ params }: { params: { userId: string 
             email: userData.email,
             goal: userData.goal,
             level: userData.level,
+            points: userData.points,
             lastCompletedQuest: userData.lastCompletedQuest,
             lastLoggedDiet: userData.lastLoggedDiet,
             role: userData.role,
@@ -80,6 +89,13 @@ export default function UserProgressPage({ params }: { params: { userId: string 
         const dietSnapshot = await getDocs(dietQuery);
         const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
         setDietHistory(diets);
+
+        // Fetch redemption history
+        const redemptionQuery = query(collection(db, `users/${userId}/redemptions`), orderBy("redeemedAt", "desc"));
+        const redemptionSnapshot = await getDocs(redemptionQuery);
+        const redemptions = redemptionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionLog));
+        setRedemptionHistory(redemptions);
+
 
       } catch (error) {
         console.error("Error fetching user progress data:", error);
@@ -109,5 +125,5 @@ export default function UserProgressPage({ params }: { params: { userId: string 
     );
   }
 
-  return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} />;
+  return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} redemptions={redemptionHistory} />;
 }

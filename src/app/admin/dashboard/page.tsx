@@ -50,6 +50,7 @@ type User = {
   email: string;
   goal: string;
   level: number;
+  points: number;
   lastCompletedQuest?: Timestamp;
   role: 'user' | 'admin';
   streak: number;
@@ -71,7 +72,6 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       try {
         const usersCollection = collection(db, 'users');
-        // Removed the orderBy('streak', 'desc') to avoid needing a composite index
         const q = query(usersCollection);
         const usersSnapshot = await getDocs(q);
         const usersList = usersSnapshot.docs
@@ -162,6 +162,7 @@ export default function AdminDashboardPage() {
   const totalUsers = usersExcludingAdmin.length;
   const activeUsers = usersExcludingAdmin.length; 
   const inactiveUsers = 0;
+  const totalSystemPoints = usersExcludingAdmin.reduce((acc, user) => acc + (user.points || 0), 0);
 
   const notificationTemplates = {
     'streak_congrats': `Congratulations on your streak! Keep up the great work, Hunter!`,
@@ -188,10 +189,11 @@ export default function AdminDashboardPage() {
             </Button>
         </header>
         
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <AdminStatCard title="Total Users" value={totalUsers.toString()} icon={Users} />
           <AdminStatCard title="Active Users" value={activeUsers.toString()} icon={UserCheck} description={`${totalUsers > 0 ? Math.round((activeUsers/totalUsers) * 100) : 0}% of all users`} />
           <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${totalUsers > 0 ? Math.round((inactiveUsers/totalUsers) * 100) : 0}% of all users`} />
+           <AdminStatCard title="Total Points in System" value={totalSystemPoints.toLocaleString()} icon={Coins} description="Sum of all user points" />
         </div>
 
         <Card>
@@ -214,6 +216,7 @@ export default function AdminDashboardPage() {
                   <TableHead className="hidden sm:table-cell">Status</TableHead>
                   <TableHead className="hidden lg:table-cell">Goal</TableHead>
                   <TableHead className="hidden md:table-cell">Last Active</TableHead>
+                  <TableHead className="text-right">Points</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
@@ -233,6 +236,7 @@ export default function AdminDashboardPage() {
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">{user.goal}</TableCell>
                      <TableCell className="hidden md:table-cell">{getRelativeTime(user.lastCompletedQuest)}</TableCell>
+                    <TableCell className="text-right font-semibold text-yellow-400">{user.points?.toLocaleString() || 0}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

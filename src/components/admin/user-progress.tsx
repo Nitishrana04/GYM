@@ -6,18 +6,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Dumbbell, Utensils, ArrowLeft, Calendar, UserCheck } from "lucide-react";
+import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift } from "lucide-react";
 import Link from 'next/link';
-import type { UserProfile, WorkoutLog, DietLog } from "@/app/admin/users/[userId]/page";
+import type { UserProfile, WorkoutLog, DietLog, RedemptionLog } from "@/app/admin/users/[userId]/page";
 import { Timestamp } from "firebase/firestore";
 
 interface UserProgressProps {
   user: UserProfile;
   workout: WorkoutLog[];
   diet: DietLog[];
+  redemptions: RedemptionLog[];
 }
 
-export function UserProgress({ user, workout, diet }: UserProgressProps) {
+export function UserProgress({ user, workout, diet, redemptions }: UserProgressProps) {
 
   const latestWorkout = workout.length > 0 ? workout[0] : null;
   const latestDiet = diet.length > 0 ? diet[0] : null;
@@ -80,6 +81,10 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
                     <p className="text-muted-foreground">{user.goal}</p>
                 </div>
                 <div>
+                    <h3 className="font-semibold flex items-center gap-2"><Coins size={16} /> Points Balance</h3>
+                    <p className="font-bold text-lg text-yellow-400">{user.points?.toLocaleString() || 0}</p>
+                </div>
+                <div>
                     <h3 className="font-semibold flex items-center gap-2"><UserCheck size={16} /> Last Active</h3>
                      <div className="text-sm text-muted-foreground mt-2 space-y-1">
                         <p className="flex items-center gap-2"><Dumbbell size={14} /> Workout: {getRelativeTime(user.lastCompletedQuest)}</p>
@@ -137,6 +142,35 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
                     ) : (
                        <p className="text-muted-foreground text-center">No diet history found.</p>
                     )}
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Gift /> Redemption History</CardTitle>
+                    <CardDescription>History of all points redemptions.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {redemptions.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Points Redeemed</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {redemptions.map(log => (
+                                <TableRow key={log.id}>
+                                    <TableCell className="font-medium">{log.redeemedAt?.toDate().toLocaleString()}</TableCell>
+                                    <TableCell className="text-right font-semibold text-destructive">-{log.pointsRedeemed.toLocaleString()}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                  ) : (
+                    <p className="text-muted-foreground text-center">No redemption history found.</p>
+                  )}
                 </CardContent>
             </Card>
         </div>
