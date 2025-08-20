@@ -48,6 +48,7 @@ export function RegisterForm() {
         username: values.username,
         email: values.email,
         level: 1,
+        class: "Rookie",
         points: 0,
         streak: 0,
         goal: "Not Set",
