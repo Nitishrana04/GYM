@@ -10,9 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { cn } from '@/lib/utils';
-import { Label } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 
 type Exercise = {
@@ -23,6 +23,13 @@ type Exercise = {
     completed: boolean;
     points: number;
 }
+
+type DietLog = {
+    morning: string;
+    lunch: string;
+    dinner: string;
+    snacks: string;
+};
 
 const initialWorkoutPlan: Exercise[] = [
     { name: "Jumping Jacks", sets: 3, reps: 20, duration: null, completed: false, points: 5 },
@@ -41,8 +48,15 @@ const initialDietPlan = {
 export function DailyOverview() {
     const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>(initialWorkoutPlan);
     const { toast } = useToast();
-    const { updateProgress, loading: userLoading, hasCompletedQuestToday } = useUser();
+    const { updateProgress, loading: userLoading, hasCompletedQuestToday, logDiet, hasLoggedDietToday } = useUser();
     const [isCompleting, setIsCompleting] = useState(false);
+    const [isLoggingDiet, setIsLoggingDiet] = useState(false);
+    const [dietLog, setDietLog] = useState<DietLog>({
+        morning: '',
+        lunch: '',
+        dinner: '',
+        snacks: ''
+    });
 
     const allExercisesCompleted = workoutPlan.every(ex => ex.completed);
 
@@ -66,7 +80,6 @@ export function DailyOverview() {
                 title: "Daily Quest Complete!",
                 description: `You've earned ${pointsEarned} points and your streak continues!`,
             });
-            // The button will be disabled automatically by `hasCompletedQuestToday`
         } catch (error) {
             console.error("Failed to update progress:", error);
             let errorMessage = 'Could not save your progress. Please try again.';
@@ -82,6 +95,34 @@ export function DailyOverview() {
             setIsCompleting(false);
         }
     };
+
+    const handleDietLogChange = (meal: keyof DietLog, value: string) => {
+        setDietLog(prev => ({...prev, [meal]: value}));
+    }
+
+    const handleLogDiet = async () => {
+        setIsLoggingDiet(true);
+        try {
+            await logDiet(dietLog);
+            toast({
+                title: "Diet Log Saved!",
+                description: "Your diet for today has been successfully logged.",
+            });
+        } catch (error) {
+             console.error("Failed to log diet:", error);
+            let errorMessage = 'Could not save your diet log. Please try again.';
+            if (error instanceof Error) {
+                errorMessage = error.message;
+            }
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: errorMessage,
+            });
+        } finally {
+            setIsLoggingDiet(false);
+        }
+    }
 
     return (
         <Card>
@@ -131,19 +172,26 @@ export function DailyOverview() {
                         )}
                     </TabsContent>
                     <TabsContent value="diet" className="mt-4 space-y-4">
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <MealCard title="Morning" meal={initialDietPlan.morning} />
-                            <MealCard title="Lunch" meal={initialDietPlan.lunch} />
-                            <MealCard title="Dinner" meal={initialDietPlan.dinner} />
-                            <MealCard title="Snacks" meal={initialDietPlan.snacks} />
-                         </div>
-                         <div className="space-y-2 pt-4 border-t">
-                            <Label htmlFor='diet-log' className="text-sm font-medium">Log what you actually ate (optional):</Label>
-                            <Textarea 
-                                id="diet-log" 
-                                placeholder="e.g., I had a salad with grilled chicken for lunch..."
-                            />
-                         </div>
+                        {hasLoggedDietToday ? (
+                             <div className="text-center text-green-500 py-8">
+                                <p className='font-bold text-lg'>Diet Logged for Today!</p>
+                                <p>You can view your history on the tracking page.</p>
+                            </div>
+                        ) : (
+                            <>
+                                <Accordion type="multiple" className="w-full" defaultValue={['morning']}>
+                                    <DietAccordionItem meal="morning" title="Morning" plan={initialDietPlan.morning} value={dietLog.morning} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="lunch" title="Lunch" plan={initialDietPlan.lunch} value={dietLog.lunch} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="dinner" title="Dinner" plan={initialDietPlan.dinner} value={dietLog.dinner} onChange={handleDietLogChange} />
+                                    <DietAccordionItem meal="snacks" title="Snacks" plan={initialDietPlan.snacks} value={dietLog.snacks} onChange={handleDietLogChange} />
+                                </Accordion>
+                                <div className="flex justify-end pt-4 mt-4 border-t">
+                                    <Button onClick={handleLogDiet} disabled={isLoggingDiet || userLoading || hasLoggedDietToday}>
+                                        {isLoggingDiet ? <Loader2 className="animate-spin" /> : "Log Full Day's Diet"}
+                                    </Button>
+                                </div>
+                            </>
+                        )}
                     </TabsContent>
                 </Tabs>
             </CardContent>
@@ -151,14 +199,30 @@ export function DailyOverview() {
     );
 }
 
-function MealCard({ title, meal }: { title: string, meal: { veg: string, nonVeg: string }}) {
+interface DietAccordionProps {
+    meal: keyof DietLog;
+    title: string;
+    plan: { veg: string; nonVeg: string };
+    value: string;
+    onChange: (meal: keyof DietLog, value: string) => void;
+}
+
+function DietAccordionItem({ meal, title, plan, value, onChange }: DietAccordionProps) {
     return (
-        <div className="p-3 bg-muted/50 rounded-lg">
-            <h4 className="font-semibold text-sm mb-1">{title}</h4>
-            <div className="text-xs text-muted-foreground space-y-1">
-                <p><span className="font-medium">Veg:</span> {meal.veg}</p>
-                <p><span className="font-medium">Non-Veg:</span> {meal.nonVeg}</p>
-            </div>
-        </div>
+        <AccordionItem value={meal}>
+            <AccordionTrigger>{title}</AccordionTrigger>
+            <AccordionContent className="space-y-4">
+                <div className="p-3 bg-muted/50 rounded-lg text-xs">
+                    <h4 className="font-semibold mb-1">Recommended</h4>
+                    <p><span className="font-medium text-muted-foreground">Veg:</span> {plan.veg}</p>
+                    <p><span className="font-medium text-muted-foreground">Non-Veg:</span> {plan.nonVeg}</p>
+                </div>
+                 <Textarea 
+                    placeholder={`What did you actually have for ${title.toLowerCase()}?`} 
+                    value={value}
+                    onChange={(e) => onChange(meal, e.target.value)}
+                />
+            </AccordionContent>
+        </AccordionItem>
     )
 }

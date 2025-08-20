@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment, collection, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 type WorkoutExercise = {
     name: string;
@@ -24,6 +24,14 @@ export type UserProfile = {
     streak: number;
     goal: string;
     lastCompletedQuest?: Timestamp;
+    lastLoggedDiet?: Timestamp;
+};
+
+type DietLog = {
+    morning: string;
+    lunch: string;
+    dinner: string;
+    snacks: string;
 };
 
 // Function to determine class based on level
@@ -115,7 +123,6 @@ export function useUser() {
 
         batch.update(userDocRef, updates);
 
-        // Add to workout history
         const today = new Date();
         const historyId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
         const historyDocRef = doc(db, `users/${user.uid}/workoutHistory`, historyId);
@@ -123,16 +130,44 @@ export function useUser() {
         batch.set(historyDocRef, {
             completedAt: serverTimestamp(),
             pointsEarned,
-            exercises: exercises.map(({ points, ...rest }) => rest), // Remove points from logged exercises
+            exercises: exercises.map(({ points, ...rest }) => rest),
         });
 
         await batch.commit();
         
-        // Refetch profile to update UI with latest data
+        await fetchUserProfile(user);
+    };
+
+    const logDiet = async (dietLog: DietLog) => {
+        if (!user || !profile) {
+            throw new Error("User not authenticated or profile not loaded.");
+        }
+
+        if (hasLoggedDietToday) {
+            throw new Error("You have already logged your diet today.");
+        }
+
+        const batch = writeBatch(db);
+        const userDocRef = doc(db, 'users', user.uid);
+
+        batch.update(userDocRef, { lastLoggedDiet: serverTimestamp() });
+
+        const today = new Date();
+        const historyId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const dietHistoryDocRef = doc(db, `users/${user.uid}/dietHistory`, historyId);
+
+        batch.set(dietHistoryDocRef, {
+            loggedAt: serverTimestamp(),
+            ...dietLog,
+        });
+
+        await batch.commit();
         await fetchUserProfile(user);
     };
 
     const hasCompletedQuestToday = profile?.lastCompletedQuest ? isSameDay(profile.lastCompletedQuest.toDate(), new Date()) : false;
+    const hasLoggedDietToday = profile?.lastLoggedDiet ? isSameDay(profile.lastLoggedDiet.toDate(), new Date()) : false;
 
-    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday };
+
+    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday, logDiet, hasLoggedDietToday };
 }

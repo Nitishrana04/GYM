@@ -1,18 +1,17 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Allow public read access to the users collection for leaderboard purposes
     match /users/{userId} {
       allow read: if true;
       allow write: if request.auth.uid == userId;
+    }
+    
+    match /users/{userId}/workoutHistory/{logId} {
+      allow read, write: if request.auth.uid == userId;
+    }
 
-      // Allow users to read and write their own workout history
-      match /workoutHistory/{logId} {
-        allow read, write: if request.auth.uid == userId;
-      }
+    match /users/{userId}/dietHistory/{logId} {
+      allow read, write: if request.auth.uid == userId;
     }
   }
 }
