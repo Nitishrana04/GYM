@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().min(1, { message: 'Please enter your email or username.' }),
@@ -19,7 +18,6 @@ const formSchema = z.object({
 
 export function LoginForm() {
   const router = useRouter();
-  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -37,18 +35,10 @@ export function LoginForm() {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     if (values.email === 'admin' && values.password === 'password123') {
-        toast({
-            title: "Admin Login Successful",
-            description: "Redirecting to the admin dashboard.",
-        });
         router.push('/admin/dashboard');
     } else {
         router.push('/dashboard');
     }
-    
-    // Set loading to false after attempting to log in.
-    // The page will navigate away on success before this is noticeable.
-    setIsLoading(false);
   }
 
   return (
