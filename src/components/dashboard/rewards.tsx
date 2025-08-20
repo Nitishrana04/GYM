@@ -4,9 +4,11 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Award, Star, Trophy, Loader2 } from "lucide-react";
+import { Award, Star, Trophy, Loader2, Gift } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
+import { Button } from '../ui/button';
+import Link from 'next/link';
 
 
 type BadgeState = {
@@ -90,6 +92,15 @@ export function Rewards() {
                         <BadgeDisplay title="Pro" unlocked={badges.pro} color="text-slate-400" />
                         <BadgeDisplay title="Master" unlocked={badges.master} color="text-amber-300" />
                     </div>
+                </div>
+
+                <div className="border-t pt-4">
+                    <Button asChild className="w-full">
+                        <Link href="/dashboard/redeem">
+                            <Gift className="mr-2 h-4 w-4" />
+                            Redeem Your Points
+                        </Link>
+                    </Button>
                 </div>
             </CardContent>
         </Card>

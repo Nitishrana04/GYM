@@ -1,13 +1,15 @@
+
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ClipboardList, LayoutDashboard, User, Dumbbell, LogOut } from 'lucide-react';
+import { ClipboardList, LayoutDashboard, User, Dumbbell, LogOut, Gift } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/tracking', label: 'Workout Log', icon: ClipboardList },
+  { href: '/dashboard/redeem', label: 'Redeem', icon: Gift },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
 
