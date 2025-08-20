@@ -2,40 +2,9 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check for admin role
-    function isAdmin() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
-    // Rules for the 'users' collection
-    match /users/{userId} {
-      // CREATE: A user can create their own document.
-      allow create: if request.auth.uid == userId;
-
-      // READ:
-      // - A user can read their own document.
-      // - An admin can read any user's document.
-      // - Any authenticated user can list users for the leaderboard.
-      allow get: if request.auth.uid == userId || isAdmin();
-      allow list: if request.auth != null; // Allows leaderboard queries
-
-      // UPDATE:
-      // - A user can update their own document.
-      // - An admin can update any user's document.
-      allow update: if request.auth.uid == userId || isAdmin();
-
-      // DELETE: Only admins can delete user documents.
-      allow delete: if isAdmin();
-
-      // Rules for user subcollections (plans, workoutHistory, dietHistory)
-      match /{collection}/{docId} {
-        // READ, WRITE:
-        // - A user can read/write to their own subcollections.
-        // - An admin can read/write to any user's subcollections.
-        allow read, write: if request.auth.uid == userId || isAdmin();
-      }
+    // Allow read/write access to any authenticated user for development purposes.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
