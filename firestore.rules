@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,26 +5,37 @@ service cloud.firestore {
 
     // Helper function to check for admin role
     function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Users can read, update, and create their own document.
+    // Rules for the 'users' collection
     match /users/{userId} {
+      // CREATE: A user can create their own document.
       allow create: if request.auth.uid == userId;
-      allow read, update: if request.auth.uid == userId || isAdmin();
-    }
 
-    // Admins can read and write to any user document.
-    match /users/{userId} {
-       allow read, write: if isAdmin();
-    }
+      // READ:
+      // - A user can read their own document.
+      // - An admin can read any user's document.
+      // - Any authenticated user can list users for the leaderboard.
+      allow get: if request.auth.uid == userId || isAdmin();
+      allow list: if request.auth != null; // Allows leaderboard queries
 
-    // Rules for user subcollections (plans, history)
-    match /users/{userId}/{collection}/{docId} {
-      // Users can read/write to their own subcollections
-      allow read, write: if request.auth.uid == userId;
-      // Admins can also read/write to any user's subcollections
-      allow read, write: if isAdmin();
+      // UPDATE:
+      // - A user can update their own document.
+      // - An admin can update any user's document.
+      allow update: if request.auth.uid == userId || isAdmin();
+
+      // DELETE: Only admins can delete user documents.
+      allow delete: if isAdmin();
+
+      // Rules for user subcollections (plans, workoutHistory, dietHistory)
+      match /{collection}/{docId} {
+        // READ, WRITE:
+        // - A user can read/write to their own subcollections.
+        // - An admin can read/write to any user's subcollections.
+        allow read, write: if request.auth.uid == userId || isAdmin();
+      }
     }
   }
 }
