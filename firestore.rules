@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -5,26 +6,26 @@ service cloud.firestore {
 
     // Helper function to check for admin role
     function isAdmin() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Users can read, update, and create their own document.
     match /users/{userId} {
-      // Admins can read any user document
-      allow get, list: if isAdmin();
-      
-      // Users can only read/write their own document
-      allow read, update, delete: if request.auth.uid == userId;
-      allow create: if request.auth.uid != null;
+      allow create: if request.auth.uid == userId;
+      allow read, update: if request.auth.uid == userId || isAdmin();
+    }
 
-      // Rules for subcollections (e.g., plans, workoutHistory, dietHistory)
-      match /{subcollection}/{docId} {
-        // Admins can read and write to any user's subcollections
-        allow read, write: if isAdmin();
-        
-        // Users can only read/write to their own subcollections
-        allow read, write: if request.auth.uid == userId;
-      }
+    // Admins can read and write to any user document.
+    match /users/{userId} {
+       allow read, write: if isAdmin();
+    }
+
+    // Rules for user subcollections (plans, history)
+    match /users/{userId}/{collection}/{docId} {
+      // Users can read/write to their own subcollections
+      allow read, write: if request.auth.uid == userId;
+      // Admins can also read/write to any user's subcollections
+      allow read, write: if isAdmin();
     }
   }
 }
