@@ -1,27 +1,55 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp } from "lucide-react";
 
-const weightData = [
-  { name: 'Week 1', weight: 85 },
-  { name: 'Week 2', weight: 84.5 },
-  { name: 'Week 3', weight: 84 },
-  { name: 'Week 4', weight: 83 },
-];
+// Initial state for a new user - no data
+const initialWeightData: { name: string; weight: number }[] = [];
 
-const calorieData = [
-  { name: 'Mon', required: 2200, consumed: 2100 },
-  { name: 'Tue', required: 2200, consumed: 2300 },
-  { name: 'Wed', required: 2200, consumed: 2000 },
-  { name: 'Thu', required: 2200, consumed: 2250 },
-  { name: 'Fri', required: 2200, consumed: 2150 },
-  { name: 'Sat', required: 2400, consumed: 2500 },
-  { name: 'Sun', required: 2400, consumed: 2300 },
-];
+const initialCalorieData: { name: string; required: number; consumed: number }[] = [];
+
 
 export function ProgressTracking() {
+    // In a real app, this state would be fetched and updated from a server
+    const [weightData, setWeightData] = useState(initialWeightData);
+    const [calorieData, setCalorieData] = useState(initialCalorieData);
+
+    const renderChart = (data: any[], key: string, title: string, colors: { stroke: string; fill: string; }) => {
+        if (data.length === 0) {
+            return (
+                <div className="h-full flex flex-col items-center justify-center">
+                    <h4 className="text-sm font-semibold mb-2 text-center">{title}</h4>
+                    <p className="text-xs text-muted-foreground">No data yet. Start tracking!</p>
+                </div>
+            )
+        }
+        return (
+            <>
+                <h4 className="text-sm font-semibold mb-2 text-center">{title}</h4>
+                <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={data}>
+                        <defs>
+                            <linearGradient id={colors.fill} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={colors.stroke} stopOpacity={0.8}/>
+                                <stop offset="95%" stopColor={colors.stroke} stopOpacity={0}/>
+                            </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.5)" />
+                        <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={12} tickLine={false} axisLine={false} domain={key === 'weight' ? ['dataMin - 2', 'dataMax + 2'] : undefined} />
+                        <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }} />
+                        <Area type="monotone" dataKey={key} stroke={colors.stroke} fill={`url(#${colors.fill})`} />
+                        {key === 'consumed' && (
+                             <Area type="monotone" dataKey="required" name="Required" stroke="hsl(var(--muted-foreground))" fill="transparent" strokeDasharray="5 5" />
+                        )}
+                    </AreaChart>
+                </ResponsiveContainer>
+            </>
+        )
+    }
+
     return (
         <Card>
             <CardHeader>
@@ -30,41 +58,10 @@ export function ProgressTracking() {
             </CardHeader>
             <CardContent className="grid md:grid-cols-2 gap-6">
                 <div className="h-[200px]">
-                    <h4 className="text-sm font-semibold mb-2 text-center">Weight Change (kg)</h4>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={weightData}>
-                            <defs>
-                                <linearGradient id="colorWeight" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.8}/>
-                                    <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.5)" />
-                            <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                            <YAxis fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 1', 'dataMax + 1']} />
-                            <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }} />
-                            <Area type="monotone" dataKey="weight" stroke="hsl(var(--accent))" fill="url(#colorWeight)" />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                    {renderChart(weightData, 'weight', 'Weight Change (kg)', { stroke: 'hsl(var(--accent))', fill: 'colorWeight' })}
                 </div>
                  <div className="h-[200px]">
-                    <h4 className="text-sm font-semibold mb-2 text-center">Calories (Consumed vs. Required)</h4>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={calorieData}>
-                             <defs>
-                                <linearGradient id="colorConsumed" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.5)" />
-                            <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                            <YAxis fontSize={12} tickLine={false} axisLine={false} />
-                            <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }} />
-                            <Area type="monotone" dataKey="consumed" name="Consumed" stroke="hsl(var(--primary))" fill="url(#colorConsumed)" />
-                            <Area type="monotone" dataKey="required" name="Required" stroke="hsl(var(--muted-foreground))" fill="transparent" strokeDasharray="5 5" />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                    {renderChart(calorieData, 'consumed', 'Calories (Consumed vs. Required)', { stroke: 'hsl(var(--primary))', fill: 'colorConsumed' })}
                 </div>
             </CardContent>
         </Card>

@@ -1,10 +1,24 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Award, Star, Trophy } from "lucide-react";
+import { cn } from '@/lib/utils';
 
 export function Rewards() {
+    // State for a new user
+    const [streak, setStreak] = useState(0);
+    const [pointsToday, setPointsToday] = useState(0);
+    const [totalPoints, setTotalPoints] = useState(0);
+    const [badges, setBadges] = useState({
+        beginner: false,
+        pro: false,
+        master: false,
+    });
+
+    const streakGoal = 7; // e.g., a 7-day streak goal
+
     return (
         <Card>
             <CardHeader>
@@ -15,9 +29,9 @@ export function Rewards() {
                 <div>
                     <div className="flex justify-between items-center mb-1">
                         <h4 className="text-sm font-medium">Daily Streak</h4>
-                        <span className="text-sm font-bold text-accent">5 Days</span>
+                        <span className="text-sm font-bold text-accent">{streak} Days</span>
                     </div>
-                    <Progress value={71} className="h-2" />
+                    <Progress value={(streak / streakGoal) * 100} className="h-2" />
                     <p className="text-xs text-muted-foreground mt-1">Complete today's tasks to keep the streak!</p>
                 </div>
                 
@@ -25,32 +39,36 @@ export function Rewards() {
                     <h4 className="text-sm font-medium mb-2">Points</h4>
                     <div className="flex justify-between items-center p-3 bg-muted/50 rounded-md">
                         <span className="text-muted-foreground">Earned Today</span>
-                        <span className="font-bold flex items-center gap-1">+50 <Star className="h-4 w-4 text-yellow-400" /></span>
+                        <span className="font-bold flex items-center gap-1">+{pointsToday} <Star className="h-4 w-4 text-yellow-400" /></span>
                     </div>
                      <div className="flex justify-between items-center p-3 mt-2 bg-muted/50 rounded-md">
                         <span className="text-muted-foreground">Total Balance</span>
-                        <span className="font-bold flex items-center gap-1">1,250 <Star className="h-4 w-4 text-yellow-400" /></span>
+                        <span className="font-bold flex items-center gap-1">{totalPoints} <Star className="h-4 w-4 text-yellow-400" /></span>
                     </div>
                 </div>
 
                 <div>
                     <h4 className="text-sm font-medium mb-2">Badges Unlocked</h4>
                     <div className="flex gap-4">
-                        <div className="flex flex-col items-center text-center gap-1 text-xs p-2 border rounded-md bg-muted/50 w-full">
-                            <Award className="h-6 w-6 text-yellow-600" />
-                            <span>Beginner</span>
-                        </div>
-                         <div className="flex flex-col items-center text-center gap-1 text-xs p-2 border rounded-md bg-muted/50 w-full">
-                            <Award className="h-6 w-6 text-slate-400" />
-                            <span>Pro</span>
-                        </div>
-                         <div className="flex flex-col items-center text-center gap-1 text-xs p-2 border rounded-md bg-muted/20 w-full opacity-50">
-                            <Award className="h-6 w-6" />
-                            <span>Master</span>
-                        </div>
+                        <BadgeDisplay title="Beginner" unlocked={badges.beginner} color="text-yellow-600" />
+                        <BadgeDisplay title="Pro" unlocked={badges.pro} color="text-slate-400" />
+                        <BadgeDisplay title="Master" unlocked={badges.master} color="text-amber-300" />
                     </div>
                 </div>
             </CardContent>
         </Card>
     );
+}
+
+
+function BadgeDisplay({ title, unlocked, color }: { title: string, unlocked: boolean, color: string }) {
+    return (
+        <div className={cn(
+            "flex flex-col items-center text-center gap-1 text-xs p-2 border rounded-md bg-muted/50 w-full transition-opacity",
+            !unlocked && "opacity-40"
+        )}>
+            <Award className={cn("h-6 w-6", unlocked ? color : "text-muted-foreground")} />
+            <span>{title}</span>
+        </div>
+    )
 }
