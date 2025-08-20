@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Table,
   TableBody,
@@ -12,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +34,6 @@ import { AdminStatCard } from '@/components/admin/admin-stat-card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
-import Link from 'next/link';
 
 type User = {
   id: string;
@@ -131,9 +131,17 @@ export default function AdminDashboardPage() {
   return (
     <>
       <div className="container mx-auto px-4 py-8 space-y-8">
-        <header>
-            <h1 className="text-4xl font-bold tracking-tighter">Admin Dashboard</h1>
-            <p className="text-muted-foreground mt-2">Oversee users and manage the system.</p>
+        <header className="flex justify-between items-center">
+            <div>
+                <h1 className="text-4xl font-bold tracking-tighter">Admin Dashboard</h1>
+                <p className="text-muted-foreground mt-2">Oversee users and manage the system.</p>
+            </div>
+            <Button asChild variant="outline">
+                <Link href="/login">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Logout
+                </Link>
+            </Button>
         </header>
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

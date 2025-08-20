@@ -32,32 +32,33 @@ export function LoginForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
+    // Simulate API call to check credentials
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
     if (values.email === 'admin' && values.password === 'password123') {
         toast({
             title: "Admin Login Successful",
             description: "Redirecting to the admin dashboard.",
         });
         router.push('/admin/dashboard');
-    } else if (z.string().email().safeParse(values.email).success) {
-        // For now, any other valid email is a successful user login for demonstration
-        toast({
-            title: "Login Successful",
-            description: "Welcome back, Hunter!",
-        });
-        router.push('/dashboard');
+        // No need to set loading to false, as the page will navigate away
     } else {
-        toast({
-            variant: "destructive",
-            title: "Login Failed",
-            description: "Invalid credentials. Please try again.",
-        });
+        // For demonstration, any other email-like input is a user
+        if (z.string().email().safeParse(values.email).success || values.email !== 'admin') {
+            toast({
+                title: "Login Successful",
+                description: "Welcome back, Hunter!",
+            });
+            router.push('/dashboard');
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Login Failed",
+                description: "Invalid credentials. Please try again.",
+            });
+            setIsLoading(false); // Only set loading false on failure
+        }
     }
-
-
-    setIsLoading(false);
   }
 
   return (
