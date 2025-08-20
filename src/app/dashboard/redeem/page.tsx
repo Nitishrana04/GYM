@@ -10,32 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-const rewards = [
-    {
-        id: 'discount-10',
-        title: '10% Off Merchandise',
-        description: 'Get a 10% discount coupon for our official store.',
-        cost: 5000,
-        image: 'https://placehold.co/600x400.png',
-        imageHint: 't-shirt merchandise'
-    },
-    {
-        id: 'free-shake',
-        title: 'Free Protein Shake',
-        description: 'Redeem for a free protein shake at our partner gyms.',
-        cost: 7500,
-        image: 'https://placehold.co/600x400.png',
-        imageHint: 'protein shake'
-    },
-    {
-        id: 'premium-month',
-        title: '1 Month Premium',
-        description: 'Unlock premium app features for one month.',
-        cost: 15000,
-        image: 'https://placehold.co/600x400.png',
-        imageHint: 'gold medal'
-    }
-];
+const rewards: { id: string; title: string; description: string; cost: number; image: string; imageHint: string; }[] = [];
 
 const MINIMUM_REDEEM_POINTS = 5000;
 
@@ -105,7 +80,7 @@ export default function RedeemPage() {
 
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rewards.map(reward => (
+                {rewards.length > 0 ? rewards.map(reward => (
                     <Card key={reward.id} className="flex flex-col">
                         <CardHeader>
                              <div className="aspect-video rounded-md overflow-hidden mb-4 border">
@@ -136,7 +111,13 @@ export default function RedeemPage() {
                             </Button>
                         </CardContent>
                     </Card>
-                ))}
+                )) : (
+                    <Card className="col-span-full">
+                        <CardContent className="pt-6 text-center text-muted-foreground">
+                            <p>No rewards available at the moment. Check back later!</p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </div>
     )
