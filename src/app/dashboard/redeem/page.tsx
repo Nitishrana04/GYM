@@ -24,6 +24,7 @@ export default function RedeemPage() {
 
     const userPoints = profile?.points ?? 0;
     const canRedeem = userPoints >= MINIMUM_REDEEM_POINTS;
+    const rupeesEquivalent = (userPoints / CONVERSION_RATE).toFixed(2);
     
     const redeemAmountInRupees = useMemo(() => {
         const amount = parseInt(redeemAmount);
@@ -115,6 +116,7 @@ export default function RedeemPage() {
                     <div className="p-4 rounded-lg bg-muted text-center">
                         <p className="text-sm font-bold text-muted-foreground">CONVERSION RATE</p>
                         <p className="text-2xl font-bold">{CONVERSION_RATE.toLocaleString()} Points = ₹1</p>
+                        <p className="text-lg text-green-400 font-semibold mt-2">Your balance is worth: ₹{rupeesEquivalent}</p>
                     </div>
 
                     {!canRedeem && (
