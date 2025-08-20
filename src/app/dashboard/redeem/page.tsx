@@ -4,10 +4,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
-import { Coins, Gift, Loader2 } from "lucide-react";
+import { Coins, Gift, Loader2, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const rewards = [
     {
@@ -22,7 +23,7 @@ const rewards = [
         id: 'free-shake',
         title: 'Free Protein Shake',
         description: 'Redeem for a free protein shake at our partner gyms.',
-        cost: 2500,
+        cost: 7500,
         image: 'https://placehold.co/600x400.png',
         imageHint: 'protein shake'
     },
@@ -30,7 +31,7 @@ const rewards = [
         id: 'premium-month',
         title: '1 Month Premium',
         description: 'Unlock premium app features for one month.',
-        cost: 10000,
+        cost: 15000,
         image: 'https://placehold.co/600x400.png',
         imageHint: 'gold medal'
     },
@@ -38,17 +39,20 @@ const rewards = [
         id: 'consultation',
         title: 'Personal Trainer Session',
         description: 'A 30-minute consultation with a certified personal trainer.',
-        cost: 15000,
+        cost: 25000,
         image: 'https://placehold.co/600x400.png',
         imageHint: 'personal trainer'
     }
 ];
+
+const MINIMUM_REDEEM_POINTS = 5000;
 
 export default function RedeemPage() {
     const { profile, loading } = useUser();
     const { toast } = useToast();
     const [isRedeeming, setIsRedeeming] = useState<string | null>(null);
 
+    const canRedeem = (profile?.points ?? 0) >= MINIMUM_REDEEM_POINTS;
 
     const handleRedeem = (cost: number, title: string, rewardId: string) => {
         if (!profile) return;
@@ -97,6 +101,17 @@ export default function RedeemPage() {
                 </div>
             </header>
 
+            <Alert>
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>Hunter's Guild Rules for Redemption</AlertTitle>
+                <AlertDescription className="text-xs space-y-1 mt-2">
+                    <li>A maximum of <strong className="text-foreground">50 points</strong> can be earned per day.</li>
+                    <li>You must have at least <strong className="text-foreground">{MINIMUM_REDEEM_POINTS.toLocaleString()} points</strong> to start redeeming rewards.</li>
+                    <li className="text-muted-foreground/80">In the future, points may expire after 6 months and partial redemptions may be allowed.</li>
+                </AlertDescription>
+            </Alert>
+
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {rewards.map(reward => (
                     <Card key={reward.id} className="flex flex-col">
@@ -118,7 +133,8 @@ export default function RedeemPage() {
                             <Button 
                                 className="w-full mt-auto" 
                                 onClick={() => handleRedeem(reward.cost, reward.title, reward.id)}
-                                disabled={isRedeeming === reward.id || (profile?.points ?? 0) < reward.cost}
+                                disabled={isRedeeming === reward.id || !canRedeem || (profile?.points ?? 0) < reward.cost}
+                                title={!canRedeem ? `You need at least ${MINIMUM_REDEEM_POINTS.toLocaleString()} points to redeem.` : ''}
                             >
                                 {isRedeeming === reward.id ? <Loader2 className="animate-spin" /> : (
                                     <>
