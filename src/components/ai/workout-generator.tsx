@@ -11,29 +11,36 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Loader2, Sparkles, Utensils, Dumbbell } from 'lucide-react';
+import { Loader2, Sparkles, Utensils, Dumbbell, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createWorkoutPlan } from '@/app/actions/generate-workout';
 import type { GeneratePersonalizedWorkoutPlanOutput } from '@/ai/flows/generate-personalized-workout-plan';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const formSchema = z.object({
   fitnessLevel: z.enum(['Beginner', 'Intermediate', 'Advanced'], { required_error: 'Please select your fitness level.' }),
   goals: z.string().min(10, { message: 'Goals must be at least 10 characters long.' }),
   equipment: z.string().min(3, { message: 'Please list available equipment.' }),
+  height: z.string().min(2, { message: 'Please enter your height.' }),
+  weight: z.string().min(2, { message: 'Please enter your weight.' }),
   soloLevelingInspiration: z.boolean().default(false).optional(),
 });
 
 export function WorkoutGenerator() {
   const [isLoading, setIsLoading] = useState(false);
   const [plan, setPlan] = useState<GeneratePersonalizedWorkoutPlanOutput | null>(null);
+  const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       fitnessLevel: 'Beginner',
-      goals: '',
-      equipment: '',
+      goals: 'I want to lose weight and build lean muscle.',
+      equipment: 'Bodyweight, Dumbbells',
+      height: '180',
+      weight: '80',
       soloLevelingInspiration: true,
     },
   });
@@ -41,6 +48,7 @@ export function WorkoutGenerator() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     setPlan(null);
+    setCompletedExercises(new Set());
     
     const result = await createWorkoutPlan(values);
     
@@ -61,6 +69,18 @@ export function WorkoutGenerator() {
     setIsLoading(false);
   }
 
+  const handleExerciseCompletion = (exerciseName: string) => {
+    setCompletedExercises(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(exerciseName)) {
+            newSet.delete(exerciseName);
+        } else {
+            newSet.add(exerciseName);
+        }
+        return newSet;
+    });
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -71,26 +91,56 @@ export function WorkoutGenerator() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="fitnessLevel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Fitness Level</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Select your rank" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Beginner">Beginner (E-Rank)</SelectItem>
-                        <SelectItem value="Intermediate">Intermediate (C-Rank)</SelectItem>
-                        <SelectItem value="Advanced">Advanced (S-Rank)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="fitnessLevel"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Fitness Level</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger><SelectValue placeholder="Select your rank" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Beginner">Beginner (E-Rank)</SelectItem>
+                          <SelectItem value="Intermediate">Intermediate (C-Rank)</SelectItem>
+                          <SelectItem value="Advanced">Advanced (S-Rank)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                 <FormField
+                    control={form.control}
+                    name="height"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Height (cm)</FormLabel>
+                        <FormControl>
+                          <Input type="number" placeholder="180" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="weight"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Weight (kg)</FormLabel>
+                        <FormControl>
+                          <Input type="number" placeholder="80" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
               <FormField
                 control={form.control}
                 name="goals"
@@ -146,7 +196,7 @@ export function WorkoutGenerator() {
       </Card>
       
       {isLoading && (
-        <Card className="p-6 flex flex-col items-center justify-center space-y-4">
+        <Card className="p-6 flex flex-col items-center justify-center space-y-4 min-h-[400px]">
             <Loader2 className="h-8 w-8 animate-spin text-accent"/>
             <p className="text-muted-foreground">The System is generating your quest...</p>
         </Card>
@@ -157,10 +207,35 @@ export function WorkoutGenerator() {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-accent flex items-center gap-2"><Dumbbell />Your Daily Quest</CardTitle>
-                    <CardDescription>Follow this workout to level up. Do not fail.</CardDescription>
+                    <CardDescription>Follow this workout to level up. Do not fail. Mark each exercise as complete.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <pre className="whitespace-pre-wrap font-body text-sm bg-muted/50 p-4 rounded-md">{plan.workoutPlan}</pre>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[50px]">Status</TableHead>
+                                <TableHead>Exercise</TableHead>
+                                <TableHead>Sets</TableHead>
+                                <TableHead>Reps</TableHead>
+                                <TableHead>Duration</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {plan.workoutPlan.map((exercise) => (
+                                <TableRow key={exercise.name} className={completedExercises.has(exercise.name) ? 'bg-muted/50' : ''}>
+                                    <TableCell>
+                                        <Button variant="ghost" size="icon" onClick={() => handleExerciseCompletion(exercise.name)}>
+                                            <CheckCircle2 className={cn("h-5 w-5", completedExercises.has(exercise.name) ? 'text-green-500' : 'text-muted-foreground')} />
+                                        </Button>
+                                    </TableCell>
+                                    <TableCell className="font-medium">{exercise.name}</TableCell>
+                                    <TableCell>{exercise.sets}</TableCell>
+                                    <TableCell>{exercise.reps}</TableCell>
+                                    <TableCell>{exercise.duration || 'N/A'}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 </CardContent>
             </Card>
             <Card>
@@ -169,11 +244,46 @@ export function WorkoutGenerator() {
                     <CardDescription>Follow this diet to sustain your training.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <pre className="whitespace-pre-wrap font-body text-sm bg-muted/50 p-4 rounded-md">{plan.dietPlan}</pre>
+                    <Tabs defaultValue="breakfast" className="w-full">
+                        <TabsList className="grid w-full grid-cols-4">
+                            <TabsTrigger value="breakfast">Breakfast</TabsTrigger>
+                            <TabsTrigger value="lunch">Lunch</TabsTrigger>
+                            <TabsTrigger value="dinner">Dinner</TabsTrigger>
+                            <TabsTrigger value="snacks">Snacks</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="breakfast" className="mt-4">
+                            <MealCard meal={plan.dietPlan.breakfast} />
+                        </TabsContent>
+                        <TabsContent value="lunch" className="mt-4">
+                             <MealCard meal={plan.dietPlan.lunch} />
+                        </TabsContent>
+                        <TabsContent value="dinner" className="mt-4">
+                             <MealCard meal={plan.dietPlan.dinner} />
+                        </TabsContent>
+                         <TabsContent value="snacks" className="mt-4">
+                             <MealCard meal={plan.dietPlan.snacks} />
+                        </TabsContent>
+                    </Tabs>
                 </CardContent>
             </Card>
         </div>
       )}
     </div>
   );
+}
+
+
+function MealCard({ meal }: { meal: { veg: string; nonVeg: string } }) {
+    return (
+        <div className="space-y-4">
+            <div className="p-4 bg-muted/50 rounded-lg">
+                <h4 className="font-semibold mb-2">Vegetarian</h4>
+                <p className="text-sm text-muted-foreground">{meal.veg}</p>
+            </div>
+            <div className="p-4 bg-muted/50 rounded-lg">
+                <h4 className="font-semibold mb-2">Non-Vegetarian</h4>
+                <p className="text-sm text-muted-foreground">{meal.nonVeg}</p>
+            </div>
+        </div>
+    )
 }

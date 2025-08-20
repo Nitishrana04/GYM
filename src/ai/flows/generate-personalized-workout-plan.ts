@@ -21,18 +21,33 @@ const GeneratePersonalizedWorkoutPlanInputSchema = z.object({
   soloLevelingInspiration: z
     .boolean()
     .describe('Whether to draw inspiration from Solo Leveling training concepts.'),
+  height: z.string().describe('The user`s height in centimeters.'),
+  weight: z.string().describe('The user`s weight in kilograms.'),
 });
 export type GeneratePersonalizedWorkoutPlanInput = z.infer<
   typeof GeneratePersonalizedWorkoutPlanInputSchema
 >;
 
+const ExerciseSchema = z.object({
+  name: z.string().describe('The name of the exercise.'),
+  sets: z.string().describe('The number of sets for the exercise.'),
+  reps: z.string().describe('The number of repetitions per set.'),
+  duration: z.string().optional().describe('The duration of the exercise, if applicable (e.g., for cardio).'),
+});
+
+const MealSchema = z.object({
+  veg: z.string().describe('The vegetarian option for the meal.'),
+  nonVeg: z.string().describe('The non-vegetarian option for the meal.'),
+});
+
 const GeneratePersonalizedWorkoutPlanOutputSchema = z.object({
-  workoutPlan: z
-    .string()
-    .describe('A personalized workout plan tailored to the user`s fitness level, goals, and available equipment. This should be a list of exercises with sets and reps.'),
-  dietPlan: z
-    .string()
-    .describe('A personalized diet plan with options for breakfast, lunch, and dinner. Include both vegetarian and non-vegetarian options if possible.'),
+  workoutPlan: z.array(ExerciseSchema).describe('A list of exercises for the personalized workout plan.'),
+  dietPlan: z.object({
+    breakfast: MealSchema,
+    lunch: MealSchema,
+    dinner: MealSchema,
+    snacks: MealSchema,
+  }).describe('A personalized diet plan with options for breakfast, lunch, dinner, and snacks. Include both vegetarian and non-vegetarian options.'),
 });
 export type GeneratePersonalizedWorkoutPlanOutput = z.infer<
   typeof GeneratePersonalizedWorkoutPlanOutputSchema
@@ -48,19 +63,26 @@ const prompt = ai.definePrompt({
   name: 'generatePersonalizedWorkoutPlanPrompt',
   input: {schema: GeneratePersonalizedWorkoutPlanInputSchema},
   output: {schema: GeneratePersonalizedWorkoutPlanOutputSchema},
-  prompt: `You are a personal trainer who specializes in creating personalized workout and diet plans.
+  prompt: `You are a world-class personal trainer and nutritionist who specializes in creating personalized workout and diet plans.
 
-  Consider the user's fitness level, goals, and available equipment to create a workout and diet plan that is tailored to their needs.
+  Your task is to generate a detailed workout plan and a comprehensive diet plan based on the user's profile.
 
-  Fitness Level: {{{fitnessLevel}}}
-  Goals: {{{goals}}}
-  Equipment: {{{equipment}}}
+  User Profile:
+  - Fitness Level: {{{fitnessLevel}}}
+  - Goals: {{{goals}}}
+  - Height: {{{height}}}
+  - Weight: {{{weight}}}
+  - Available Equipment: {{{equipment}}}
 
   {{#if soloLevelingInspiration}}
-  Incorporate training concepts from Solo Leveling, such as high-intensity interval training and progressive overload.
+  The user is inspired by Solo Leveling. Incorporate high-intensity training concepts, the idea of a "daily quest," and a tone that is motivating and epic.
   {{/if}}
 
-  Provide a detailed workout plan and a diet plan with breakfast, lunch, and dinner.
+  Instructions:
+  1.  **Workout Plan:** Create a list of exercises. For each exercise, provide the name, number of sets, and number of reps. If it's a cardio or timed exercise, include the duration.
+  2.  **Diet Plan:** Create a diet plan with options for Breakfast, Lunch, Dinner, and Snacks. For each meal, provide both a vegetarian and a non-vegetarian option.
+
+  Generate the response in the structured format defined by the output schema.
   `,
 });
 
