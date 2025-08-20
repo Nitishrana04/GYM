@@ -9,8 +9,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Users, UserCheck, UserX } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AdminStatCard } from '@/components/admin/admin-stat-card';
 
 // Mock data for users - we will replace this with real data later
 const users = [
@@ -21,6 +22,7 @@ const users = [
     goal: 'Muscle Gain',
     status: 'Active',
     level: 78,
+    lastActive: '2 hours ago',
   },
   {
     id: '2',
@@ -29,6 +31,7 @@ const users = [
     goal: 'Increase Endurance',
     status: 'Active',
     level: 92,
+    lastActive: '1 day ago',
   },
   {
     id: '3',
@@ -37,6 +40,7 @@ const users = [
     goal: 'Bulk Body',
     status: 'Inactive',
     level: 85,
+    lastActive: '1 week ago',
   },
   {
     id: '4',
@@ -45,8 +49,22 @@ const users = [
     goal: 'General Fitness',
     status: 'Active',
     level: 95,
+    lastActive: '5 hours ago',
+  },
+  {
+    id: '5',
+    name: 'Go Gun-Hee',
+    email: 'go.gunhee@hunter.net',
+    goal: 'Maintain Health',
+    status: 'Active',
+    level: 100,
+    lastActive: '3 days ago',
   },
 ];
+
+const totalUsers = users.length;
+const activeUsers = users.filter(u => u.status === 'Active').length;
+const inactiveUsers = totalUsers - activeUsers;
 
 export default function AdminDashboardPage() {
   return (
@@ -55,6 +73,12 @@ export default function AdminDashboardPage() {
           <h1 className="text-4xl font-bold tracking-tighter">Admin Dashboard</h1>
           <p className="text-muted-foreground mt-2">Oversee users and manage the system.</p>
       </header>
+      
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <AdminStatCard title="Total Users" value={totalUsers.toString()} icon={Users} />
+        <AdminStatCard title="Active Users" value={activeUsers.toString()} icon={UserCheck} description={`${Math.round((activeUsers/totalUsers) * 100)}% of all users`} />
+        <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${Math.round((inactiveUsers/totalUsers) * 100)}% of all users`} />
+      </div>
 
       <Card>
         <CardHeader>
@@ -68,9 +92,9 @@ export default function AdminDashboardPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>User</TableHead>
-                <TableHead className="hidden md:table-cell">Goal</TableHead>
-                <TableHead className="hidden md:table-cell">Level</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead className="hidden lg:table-cell">Goal</TableHead>
+                <TableHead className="hidden md:table-cell">Last Active</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -80,17 +104,17 @@ export default function AdminDashboardPage() {
               {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <div className="font-medium">{user.name}</div>
-                    <div className="text-sm text-muted-foreground">{user.email}</div>
+                    <div className="font-medium">{user.name} (Lvl. {user.level})</div>
+                    <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{user.goal}</TableCell>
-                   <TableCell className="hidden md:table-cell">{user.level}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <Badge variant={user.status === 'Active' ? 'default' : 'secondary'} className={user.status === 'Active' ? 'bg-green-600/20 text-green-400 border-green-600/40' : ''}>
                       {user.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden lg:table-cell">{user.goal}</TableCell>
+                   <TableCell className="hidden md:table-cell">{user.lastActive}</TableCell>
+                  <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
@@ -103,6 +127,9 @@ export default function AdminDashboardPage() {
                         <DropdownMenuItem>Generate Plan</DropdownMenuItem>
                         <DropdownMenuItem>View Progress</DropdownMenuItem>
                         <DropdownMenuItem>Edit User</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem>Send Notification</DropdownMenuItem>
+                         <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Suspend User</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
