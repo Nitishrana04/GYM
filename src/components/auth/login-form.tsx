@@ -36,7 +36,7 @@ export function LoginForm() {
     setIsLoading(true);
     
     // Hardcoded admin check
-    if (values.email === 'admin' && values.password === 'password123') {
+    if (values.email === 'nitishranajaat@gmail.com' && values.password === 'password123') {
         router.push('/admin/dashboard');
         return;
     }
@@ -69,7 +69,7 @@ export function LoginForm() {
             <FormItem>
               <FormLabel>Email or Username</FormLabel>
               <FormControl>
-                <Input placeholder="hunter@email.com or admin" {...field} />
+                <Input placeholder="your-email@email.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
