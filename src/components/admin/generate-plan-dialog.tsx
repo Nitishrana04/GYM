@@ -16,6 +16,8 @@ import { Dumbbell, Utensils, Sparkles, Loader2, Salad } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Calendar } from '../ui/calendar';
+import { Card, CardContent } from '../ui/card';
 
 type User = {
   uid: string;
@@ -31,11 +33,19 @@ interface GeneratePlanDialogProps {
     user: User | null;
 }
 
+// Mock data for assigned plans - in a real app, this would be fetched
+const assignedPlanDates = [
+    new Date(2024, 6, 22),
+    new Date(2024, 6, 24),
+    new Date(2024, 7, 1),
+];
+
 export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDialogProps) {
     const [isGenerating, setIsGenerating] = useState(false);
     const [workoutPlan, setWorkoutPlan] = useState('');
     const [dietPlan, setDietPlan] = useState('');
     const [dietType, setDietType] = useState<'veg' | 'non-veg'>('veg');
+    const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
     const handleGenerateWorkout = async () => {
         setIsGenerating(true);
@@ -58,85 +68,108 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         if (!open) {
             setWorkoutPlan('');
             setDietPlan('');
+            setSelectedDate(new Date());
         }
         setIsOpen(open);
     }
     
     const handleAssignPlan = () => {
-        // TODO: Implement logic to save the generated plans to the user's document
-        console.log(`Assigning plan to ${user?.username}`);
+        // TODO: Implement logic to save the generated plans to the user's document for the selectedDate
+        console.log(`Assigning plan to ${user?.username} for ${selectedDate?.toDateString()}`);
         handleOpenChange(false);
     }
 
 
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-            <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                    <DialogTitle>Generate Plan for {user?.username}</DialogTitle>
-                    <DialogDescription>
-                        Use AI to create a personalized workout and diet plan.
-                    </DialogDescription>
-                </DialogHeader>
-                
-                <Tabs defaultValue="workout" className="w-full mt-4">
-                    <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="workout"><Dumbbell className="mr-2 h-4 w-4" />Workout</TabsTrigger>
-                        <TabsTrigger value="diet"><Utensils className="mr-2 h-4 w-4" />Diet</TabsTrigger>
-                    </TabsList>
+            <DialogContent className="sm:max-w-4xl grid-cols-1 md:grid-cols-3">
+                <div className="md:col-span-1 p-4 flex flex-col items-center">
+                    <h4 className="font-semibold mb-4">Plan Schedule</h4>
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={setSelectedDate}
+                        className="rounded-md border"
+                        modifiers={{ assigned: assignedPlanDates }}
+                        modifiersStyles={{
+                             assigned: {
+                                backgroundColor: 'hsl(var(--primary) / 0.2)',
+                                color: 'hsl(var(--primary-foreground))',
+                            }
+                        }}
+                    />
+                     <div className="mt-4 text-xs text-muted-foreground space-y-2 text-center">
+                        <p className="flex items-center gap-2"><span className="h-4 w-4 rounded-full bg-primary/20 block"></span> Date with assigned plan.</p>
+                        <p>Select a date to generate a new plan.</p>
+                    </div>
+                </div>
+                <div className="md:col-span-2">
+                    <DialogHeader>
+                        <DialogTitle>Generate Plan for {user?.username}</DialogTitle>
+                        <DialogDescription>
+                            Use AI to create a personalized workout and diet plan for the selected date.
+                        </DialogDescription>
+                    </DialogHeader>
                     
-                    <TabsContent value="workout" className="mt-4 space-y-4">
-                        <div className="p-4 border rounded-lg space-y-2">
-                            <h4 className="font-semibold">User Details</h4>
-                            <p className="text-sm text-muted-foreground">
-                                <span className="font-medium text-foreground">Goal:</span> {user?.goal} | <span className="font-medium text-foreground">Level:</span> {user?.level}
-                            </p>
-                        </div>
-                        <Button onClick={handleGenerateWorkout} disabled={isGenerating} className="w-full">
-                            {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
-                            Generate Workout Plan
-                        </Button>
-                        <Textarea 
-                            placeholder="AI-generated workout plan will appear here..."
-                            value={workoutPlan}
-                            onChange={(e) => setWorkoutPlan(e.target.value)}
-                            rows={8}
-                            className="text-sm"
-                        />
-                    </TabsContent>
+                    <Tabs defaultValue="workout" className="w-full mt-4">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="workout"><Dumbbell className="mr-2 h-4 w-4" />Workout</TabsTrigger>
+                            <TabsTrigger value="diet"><Utensils className="mr-2 h-4 w-4" />Diet</TabsTrigger>
+                        </TabsList>
+                        
+                        <TabsContent value="workout" className="mt-4 space-y-4">
+                            <div className="p-4 border rounded-lg space-y-2">
+                                <h4 className="font-semibold">User Details</h4>
+                                <p className="text-sm text-muted-foreground">
+                                    <span className="font-medium text-foreground">Goal:</span> {user?.goal} | <span className="font-medium text-foreground">Level:</span> {user?.level}
+                                </p>
+                            </div>
+                            <Button onClick={handleGenerateWorkout} disabled={isGenerating} className="w-full">
+                                {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
+                                Generate Workout Plan
+                            </Button>
+                            <Textarea 
+                                placeholder="AI-generated workout plan will appear here..."
+                                value={workoutPlan}
+                                onChange={(e) => setWorkoutPlan(e.target.value)}
+                                rows={8}
+                                className="text-sm"
+                            />
+                        </TabsContent>
+                        
+                        <TabsContent value="diet" className="mt-4 space-y-4">
+                            <div className="p-4 border rounded-lg space-y-4">
+                                <h4 className="font-semibold">Dietary Preference</h4>
+                                <RadioGroup defaultValue="veg" value={dietType} onValueChange={(value) => setDietType(value as 'veg' | 'non-veg')}>
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="veg" id="veg" />
+                                        <Label htmlFor="veg" className="flex items-center gap-2"><Salad />Vegetarian</Label>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="non-veg" id="non-veg" />
+                                        <Label htmlFor="non-veg" className="flex items-center gap-2"><Dumbbell />Non-Vegetarian</Label>
+                                    </div>
+                                </RadioGroup>
+                            </div>
+                            <Button onClick={handleGenerateDiet} disabled={isGenerating} className="w-full">
+                                {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
+                                Generate Diet Plan
+                            </Button>
+                            <Textarea 
+                                placeholder="AI-generated diet plan will appear here..."
+                                value={dietPlan}
+                                onChange={(e) => setDietPlan(e.target.value)}
+                                rows={8}
+                                className="text-sm"
+                            />
+                        </TabsContent>
+                    </Tabs>
                     
-                    <TabsContent value="diet" className="mt-4 space-y-4">
-                         <div className="p-4 border rounded-lg space-y-4">
-                            <h4 className="font-semibold">Dietary Preference</h4>
-                             <RadioGroup defaultValue="veg" value={dietType} onValueChange={(value) => setDietType(value as 'veg' | 'non-veg')}>
-                                <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="veg" id="veg" />
-                                    <Label htmlFor="veg" className="flex items-center gap-2"><Salad />Vegetarian</Label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="non-veg" id="non-veg" />
-                                    <Label htmlFor="non-veg" className="flex items-center gap-2"><Dumbbell />Non-Vegetarian</Label>
-                                </div>
-                            </RadioGroup>
-                        </div>
-                        <Button onClick={handleGenerateDiet} disabled={isGenerating} className="w-full">
-                            {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
-                            Generate Diet Plan
-                        </Button>
-                        <Textarea 
-                            placeholder="AI-generated diet plan will appear here..."
-                            value={dietPlan}
-                            onChange={(e) => setDietPlan(e.target.value)}
-                            rows={8}
-                            className="text-sm"
-                        />
-                    </TabsContent>
-                </Tabs>
-                
-                <DialogFooter className="mt-4">
-                    <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleAssignPlan}>Assign Plan</Button>
-                </DialogFooter>
+                    <DialogFooter className="mt-4">
+                        <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+                        <Button onClick={handleAssignPlan} disabled={!selectedDate}>Assign Plan</Button>
+                    </DialogFooter>
+                </div>
             </DialogContent>
         </Dialog>
     );
