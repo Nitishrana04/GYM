@@ -2,7 +2,7 @@
 'use client';
 
 import { UserProgress } from "@/components/admin/user-progress";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, limit, getDocs, Timestamp, documentId } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
@@ -36,7 +36,8 @@ export type DietLog = {
 };
 
 
-export default function UserProgressPage({ params: { userId } }: { params: { userId: string } }) {
+export default function UserProgressPage({ params }: { params: { userId: string } }) {
+  const { userId } = use(params);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
