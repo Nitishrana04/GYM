@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bot, ClipboardList, LayoutDashboard, User, Dumbbell, LogOut } from 'lucide-react';
+import { ClipboardList, LayoutDashboard, User, Dumbbell, LogOut } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/generator', label: 'AI Generator', icon: Bot },
   { href: '/dashboard/tracking', label: 'Workout Log', icon: ClipboardList },
   { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
