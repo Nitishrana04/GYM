@@ -71,11 +71,11 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       try {
         const usersCollection = collection(db, 'users');
-        const q = query(usersCollection, orderBy('streak', 'desc'));
+        // Removed the orderBy('streak', 'desc') to avoid needing a composite index
+        const q = query(usersCollection);
         const usersSnapshot = await getDocs(q);
         const usersList = usersSnapshot.docs
           .map(doc => ({ uid: doc.id, ...doc.data() } as User))
-          // .filter(user => user.role !== 'admin'); // Option to hide admin
         setUsers(usersList);
       } catch (error) {
         console.error("Error fetching users:", error);
@@ -168,6 +168,8 @@ export default function AdminDashboardPage() {
     'workout_reminder': `Don't forget to complete your workout today. The path to power is paved with consistency.`,
     'new_challenge': `A new global challenge has begun! Check the Community board and prove your strength.`
   };
+
+  const sortedUsersForLeaderboard = [...users].sort((a, b) => b.streak - a.streak);
 
 
   return (
@@ -303,7 +305,7 @@ export default function AdminDashboardPage() {
                                     </div>
                                 ) : (
                                     <ul className="space-y-3">
-                                        {users.slice(0, 5).map((user, index) => (
+                                        {sortedUsersForLeaderboard.slice(0, 5).map((user, index) => (
                                             <li key={user.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
                                             <div className="flex items-center gap-3">
                                                     <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
