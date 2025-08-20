@@ -1,11 +1,13 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Bot, Send } from "lucide-react";
+import { Bot, Send, Loader2 } from "lucide-react";
 import { ScrollArea } from '../ui/scroll-area';
+import { chat } from '@/ai/flows/coach';
 
 type Message = {
     sender: 'user' | 'ai';
@@ -14,30 +16,44 @@ type Message = {
 
 export function AiCoach() {
     const [messages, setMessages] = useState<Message[]>([
-        { sender: 'ai', text: "Hello! How can I help you train today?" }
+        { sender: 'ai', text: "Hello, Hunter! How can I help you train today?" }
     ]);
     const [input, setInput] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-    const handleSend = () => {
-        if (!input.trim()) return;
+    const handleSend = async () => {
+        if (!input.trim() || isLoading) return;
 
         const userMessage: Message = { sender: 'user', text: input };
-        setMessages(prev => [...prev, userMessage]);
-
-        // Mock AI response
-        setTimeout(() => {
-            let aiResponseText = "I'm sorry, I'm not sure how to answer that yet.";
-            if (input.toLowerCase().includes('snack')) {
-                aiResponseText = "A great high-protein snack is a handful of almonds or a cup of Greek yogurt.";
-            } else if (input.toLowerCase().includes('alternative')) {
-                aiResponseText = "Instead of push-ups, you can try incline push-ups against a wall or bench. They are easier on the shoulders.";
-            }
-            const aiMessage: Message = { sender: 'ai', text: aiResponseText };
-            setMessages(prev => [...prev, aiMessage]);
-        }, 1000);
-
+        const newMessages = [...messages, userMessage];
+        setMessages(newMessages);
         setInput('');
+        setIsLoading(true);
+
+        try {
+            const history = messages;
+            const response = await chat({ history, question: input });
+            const aiMessage: Message = { sender: 'ai', text: response.response };
+            setMessages(prev => [...prev, aiMessage]);
+        } catch (error) {
+            console.error("Error fetching AI response:", error);
+            const errorMessage: Message = { sender: 'ai', text: "I seem to be having trouble connecting. Please try again in a moment." };
+            setMessages(prev => [...prev, errorMessage]);
+        } finally {
+            setIsLoading(false);
+        }
     }
+    
+    useEffect(() => {
+        // Scroll to the bottom whenever messages change
+        if (scrollAreaRef.current) {
+            scrollAreaRef.current.scrollTo({
+                top: scrollAreaRef.current.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    }, [messages]);
 
     return (
         <Card>
@@ -46,7 +62,7 @@ export function AiCoach() {
                 <CardDescription>Ask for quick fitness or diet advice.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col h-[400px]">
-                <ScrollArea className="flex-1 mb-4 pr-4">
+                <ScrollArea className="flex-1 mb-4 pr-4" ref={scrollAreaRef}>
                     <div className="space-y-4">
                         {messages.map((msg, index) => (
                             <div key={index} className={`flex items-end gap-2 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
@@ -56,6 +72,14 @@ export function AiCoach() {
                                 </div>
                             </div>
                         ))}
+                         {isLoading && (
+                            <div className="flex items-end gap-2">
+                                <div className="h-8 w-8 rounded-full bg-accent flex items-center justify-center text-accent-foreground flex-shrink-0"><Bot size={16} /></div>
+                                <div className="max-w-[80%] p-3 rounded-lg bg-muted flex items-center">
+                                    <Loader2 className="h-4 w-4 animate-spin"/>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </ScrollArea>
                 <div className="flex gap-2">
@@ -64,8 +88,9 @@ export function AiCoach() {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                        disabled={isLoading}
                     />
-                    <Button onClick={handleSend}><Send size={16}/></Button>
+                    <Button onClick={handleSend} disabled={isLoading}><Send size={16}/></Button>
                 </div>
             </CardContent>
         </Card>
