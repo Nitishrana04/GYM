@@ -4,7 +4,7 @@
 import { UserProgress } from "@/components/admin/user-progress";
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, query, orderBy, limit, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, limit, getDocs, Timestamp, documentId } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 
@@ -15,6 +15,7 @@ export type UserProfile = {
   goal: string;
   level: number;
   lastCompletedQuest?: Timestamp;
+  lastLoggedDiet?: Timestamp;
   role: 'user' | 'admin';
   status: 'Active' | 'Inactive'; // For compatibility with existing components
 };
@@ -59,6 +60,7 @@ export default function UserProgressPage({ params }: { params: { userId: string 
             goal: userData.goal,
             level: userData.level,
             lastCompletedQuest: userData.lastCompletedQuest,
+            lastLoggedDiet: userData.lastLoggedDiet,
             role: userData.role,
             status: 'Active' // Assume active for now
           });
@@ -67,13 +69,13 @@ export default function UserProgressPage({ params }: { params: { userId: string 
         }
 
         // Fetch latest workout
-        const workoutQuery = query(collection(db, `users/${params.userId}/workoutHistory`), orderBy('completedAt', 'desc'), limit(1));
+        const workoutQuery = query(collection(db, `users/${params.userId}/workoutHistory`), orderBy(documentId(), 'desc'), limit(1));
         const workoutSnapshot = await getDocs(workoutQuery);
         const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
         setWorkoutHistory(workouts);
         
         // Fetch latest diet log
-        const dietQuery = query(collection(db, `users/${params.userId}/dietHistory`), orderBy('loggedAt', 'desc'), limit(1));
+        const dietQuery = query(collection(db, `users/${params.userId}/dietHistory`), orderBy(documentId(), 'desc'), limit(1));
         const dietSnapshot = await getDocs(dietQuery);
         const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
         setDietHistory(diets);
