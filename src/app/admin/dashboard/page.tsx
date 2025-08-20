@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Table,
@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,75 +35,52 @@ import { AdminStatCard } from '@/components/admin/admin-stat-card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, Timestamp } from 'firebase/firestore';
 
 type User = {
-  id: string;
-  name: string;
+  uid: string;
+  username: string;
   email: string;
   goal: string;
-  status: 'Active' | 'Inactive';
   level: number;
-  lastActive: string;
+  lastCompletedQuest?: Timestamp;
+  role: 'user' | 'admin';
 };
 
-// Mock data for users - we will replace this with real data later
-const users: User[] = [
-  {
-    id: '1',
-    name: 'Sung Jin-Woo',
-    email: 'sung.jinwoo@hunter.net',
-    goal: 'Muscle Gain',
-    status: 'Active',
-    level: 78,
-    lastActive: '2 hours ago',
-  },
-  {
-    id: '2',
-    name: 'Cha Hae-In',
-    email: 'cha.haein@hunter.net',
-    goal: 'Increase Endurance',
-    status: 'Active',
-    level: 92,
-    lastActive: '1 day ago',
-  },
-  {
-    id: '3',
-    name: 'Baek Yoon-Ho',
-    email: 'baek.yoonho@hunter.net',
-    goal: 'Bulk Body',
-    status: 'Inactive',
-    level: 85,
-    lastActive: '1 week ago',
-  },
-  {
-    id: '4',
-    name: 'Choi Jong-In',
-    email: 'choi.jongin@hunter.net',
-    goal: 'General Fitness',
-    status: 'Active',
-    level: 95,
-    lastActive: '5 hours ago',
-  },
-  {
-    id: '5',
-    name: 'Go Gun-Hee',
-    email: 'go.gunhee@hunter.net',
-    goal: 'Maintain Health',
-    status: 'Active',
-    level: 100,
-    lastActive: '3 days ago',
-  },
-];
-
-const totalUsers = users.length;
-const activeUsers = users.filter(u => u.status === 'Active').length;
-const inactiveUsers = totalUsers - activeUsers;
 
 export default function AdminDashboardPage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [notificationMessage, setNotificationMessage] = useState('');
   const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setIsLoading(true);
+      try {
+        const usersCollection = collection(db, 'users');
+        const usersSnapshot = await getDocs(usersCollection);
+        const usersList = usersSnapshot.docs
+          .map(doc => ({ uid: doc.id, ...doc.data() } as User))
+          .filter(user => user.role !== 'admin'); // Don't show admin in user list
+        setUsers(usersList);
+      } catch (error) {
+        console.error("Error fetching users:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to fetch user data.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, [toast]);
 
   const handleSendNotification = (user: User) => {
     setSelectedUser(user);
@@ -119,15 +96,40 @@ export default function AdminDashboardPage() {
         });
         return;
     }
-    console.log(`Sending notification to ${selectedUser?.name}: "${notificationMessage}"`);
+    // TODO: Implement actual notification sending logic
+    console.log(`Sending notification to ${selectedUser?.username}: "${notificationMessage}"`);
     toast({
         title: "Notification Sent",
-        description: `Message successfully sent to ${selectedUser?.name}.`,
+        description: `Message successfully sent to ${selectedUser?.username}.`,
     });
     setNotificationMessage('');
     setIsNotifyDialogOpen(false);
     setSelectedUser(null);
   }
+
+  const getRelativeTime = (timestamp?: Timestamp) => {
+    if (!timestamp) return 'Never';
+    const now = new Date();
+    const past = timestamp.toDate();
+    const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
+
+    const minutes = Math.floor(diffInSeconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    if (days > 1) return `${days} days ago`;
+    if (days === 1) return `1 day ago`;
+    if (hours > 1) return `${hours} hours ago`;
+    if (hours === 1) return `1 hour ago`;
+    if (minutes > 1) return `${minutes} minutes ago`;
+    if (minutes === 1) return `1 minute ago`;
+    return 'Just now';
+  };
+
+  // For now, we will consider all users active until we define inactivity rules
+  const totalUsers = users.length;
+  const activeUsers = users.length; 
+  const inactiveUsers = 0;
 
   return (
     <>
@@ -147,8 +149,8 @@ export default function AdminDashboardPage() {
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <AdminStatCard title="Total Users" value={totalUsers.toString()} icon={Users} />
-          <AdminStatCard title="Active Users" value={activeUsers.toString()} icon={UserCheck} description={`${Math.round((activeUsers/totalUsers) * 100)}% of all users`} />
-          <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${Math.round((inactiveUsers/totalUsers) * 100)}% of all users`} />
+          <AdminStatCard title="Active Users" value={activeUsers.toString()} icon={UserCheck} description={`${totalUsers > 0 ? Math.round((activeUsers/totalUsers) * 100) : 0}% of all users`} />
+          <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${totalUsers > 0 ? Math.round((inactiveUsers/totalUsers) * 100) : 0}% of all users`} />
         </div>
 
         <Card>
@@ -159,6 +161,11 @@ export default function AdminDashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {isLoading ? (
+              <div className="flex justify-center items-center h-48">
+                <Loader2 className="h-8 w-8 animate-spin" />
+              </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -173,18 +180,19 @@ export default function AdminDashboardPage() {
               </TableHeader>
               <TableBody>
                 {users.map((user) => (
-                  <TableRow key={user.id}>
+                  <TableRow key={user.uid}>
                     <TableCell>
-                      <div className="font-medium">{user.name} (Lvl. {user.level})</div>
+                      <div className="font-medium">{user.username} (Lvl. {user.level})</div>
                       <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
-                      <Badge variant={user.status === 'Active' ? 'default' : 'secondary'} className={user.status === 'Active' ? 'bg-green-600/20 text-green-400 border-green-600/40' : ''}>
-                        {user.status}
+                      {/* We'll assume 'active' for now */}
+                      <Badge variant={'default'} className={'bg-green-600/20 text-green-400 border-green-600/40'}>
+                        Active
                       </Badge>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">{user.goal}</TableCell>
-                     <TableCell className="hidden md:table-cell">{user.lastActive}</TableCell>
+                     <TableCell className="hidden md:table-cell">{getRelativeTime(user.lastCompletedQuest)}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -197,7 +205,7 @@ export default function AdminDashboardPage() {
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem>Generate Plan</DropdownMenuItem>
                           <DropdownMenuItem asChild>
-                            <Link href={`/admin/users/${user.id}`}>View Progress</Link>
+                            <Link href={`/admin/users/${user.uid}`}>View Progress</Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem>Edit User</DropdownMenuItem>
                           <DropdownMenuSeparator />
@@ -210,13 +218,14 @@ export default function AdminDashboardPage() {
                 ))}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
       </div>
       <Dialog open={isNotifyDialogOpen} onOpenChange={setIsNotifyDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-            <DialogTitle>Send Notification to {selectedUser?.name}</DialogTitle>
+            <DialogTitle>Send Notification to {selectedUser?.username}</DialogTitle>
             <DialogDescription>
                 Compose your message below. The user will receive it as a system alert.
             </DialogDescription>

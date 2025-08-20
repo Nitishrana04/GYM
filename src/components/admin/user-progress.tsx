@@ -8,44 +8,38 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dumbbell, Utensils, ArrowLeft } from "lucide-react";
 import Link from 'next/link';
-
-// Types based on mock data structure
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  goal: string;
-  status: 'Active' | 'Inactive';
-  level: number;
-  lastActive: string;
-};
-
-type Exercise = {
-  name: string;
-  sets: string;
-  reps: string;
-  duration: string | null;
-  completed: boolean;
-};
-
-type WorkoutPlan = Exercise[];
-
-type DietPlan = {
-  breakfast: { veg: string; nonVeg: string };
-  lunch: { veg: string; nonVeg: string };
-  dinner: { veg: string; nonVeg: string };
-  snacks: { veg: string; nonVeg: string };
-};
+import type { UserProfile, WorkoutLog, DietLog } from "@/app/admin/users/[userId]/page";
+import { Timestamp } from "firebase/firestore";
 
 interface UserProgressProps {
-  user: User;
-  workout: WorkoutPlan;
-  diet: DietPlan;
+  user: UserProfile;
+  workout: WorkoutLog[];
+  diet: DietLog[];
 }
 
 export function UserProgress({ user, workout, diet }: UserProgressProps) {
-  const completedCount = workout.filter(ex => ex.completed).length;
-  const progressPercentage = (completedCount / workout.length) * 100;
+
+  const latestWorkout = workout.length > 0 ? workout[0] : null;
+  const latestDiet = diet.length > 0 ? diet[0] : null;
+
+  const getRelativeTime = (timestamp?: Timestamp) => {
+    if (!timestamp) return 'Never';
+    const now = new Date();
+    const past = timestamp.toDate();
+    const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
+
+    const minutes = Math.floor(diffInSeconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    if (days > 1) return `${days} days ago`;
+    if (days === 1) return `1 day ago`;
+    if (hours > 1) return `${hours} hours ago`;
+    if (hours === 1) return `1 hour ago`;
+    if (minutes > 1) return `${minutes} minutes ago`;
+    if (minutes === 1) return `1 minute ago`;
+    return 'Just now';
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
@@ -58,7 +52,7 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
         </Button>
         <div>
             <h1 className="text-4xl font-bold tracking-tighter">User Progress</h1>
-            <p className="text-muted-foreground mt-1">Viewing report for {user.name}.</p>
+            <p className="text-muted-foreground mt-1">Viewing report for {user.username}.</p>
         </div>
       </header>
       
@@ -66,11 +60,11 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
         <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center gap-4">
                 <Avatar className="h-16 w-16">
-                    <AvatarImage src={`https://placehold.co/100x100.png`} alt={user.name} data-ai-hint="warrior avatar" />
-                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={`https://placehold.co/100x100.png?text=${user.username.charAt(0)}`} alt={user.username} data-ai-hint="warrior avatar" />
+                    <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <CardTitle className="text-2xl">{user.name} (Lvl. {user.level})</CardTitle>
+                    <CardTitle className="text-2xl">{user.username} (Lvl. {user.level})</CardTitle>
                     <CardDescription>{user.email}</CardDescription>
                 </div>
             </CardHeader>
@@ -87,14 +81,7 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
                 </div>
                 <div>
                     <h3 className="font-semibold">Last Active</h3>
-                    <p className="text-muted-foreground">{user.lastActive}</p>
-                </div>
-                 <div>
-                    <h3 className="font-semibold">Daily Progress</h3>
-                    <div className="w-full bg-muted rounded-full h-2.5 mt-2">
-                        <div className="bg-green-500 h-2.5 rounded-full" style={{ width: `${progressPercentage}%` }}></div>
-                    </div>
-                     <p className="text-xs text-muted-foreground mt-1">{completedCount} of {workout.length} exercises completed today.</p>
+                    <p className="text-muted-foreground">{getRelativeTime(user.lastCompletedQuest)}</p>
                 </div>
             </CardContent>
         </Card>
@@ -102,45 +89,51 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Dumbbell /> Assigned Workout</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Dumbbell /> Last Completed Workout</CardTitle>
+                    {latestWorkout && <CardDescription>Completed on {latestWorkout.completedAt.toDate().toLocaleDateString()}</CardDescription>}
                 </CardHeader>
                 <CardContent>
+                  {latestWorkout ? (
                     <Table>
                         <TableHeader>
                         <TableRow>
                             <TableHead>Exercise</TableHead>
                             <TableHead>Sets</TableHead>
                             <TableHead>Reps/Time</TableHead>
-                            <TableHead>Status</TableHead>
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {workout.map(exercise => (
+                        {latestWorkout.exercises.map(exercise => (
                             <TableRow key={exercise.name}>
                             <TableCell className="font-medium">{exercise.name}</TableCell>
                             <TableCell>{exercise.sets}</TableCell>
                             <TableCell>{exercise.duration || exercise.reps}</TableCell>
-                            <TableCell>
-                                <Badge variant={exercise.completed ? "default" : "secondary"} className={exercise.completed ? "bg-green-600/20 text-green-400 border-green-600/40" : ""}>
-                                    {exercise.completed ? 'Completed' : 'Pending'}
-                                </Badge>
-                            </TableCell>
                             </TableRow>
                         ))}
                         </TableBody>
                     </Table>
+                  ) : (
+                    <p className="text-muted-foreground text-center">No workout history found.</p>
+                  )}
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Utensils /> Assigned Diet</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Utensils /> Last Logged Diet</CardTitle>
+                    {latestDiet && <CardDescription>Logged on {latestDiet.loggedAt.toDate().toLocaleDateString()}</CardDescription>}
                 </CardHeader>
-                <CardContent className="grid md:grid-cols-2 gap-4">
-                    <MealPlanCard title="Breakfast" meal={diet.breakfast} />
-                    <MealPlanCard title="Lunch" meal={diet.lunch} />
-                    <MealPlanCard title="Dinner" meal={diet.dinner} />
-                    <MealPlanCard title="Snacks" meal={diet.snacks} />
+                <CardContent className="space-y-2">
+                    {latestDiet ? (
+                      <>
+                        <MealLogCard title="Morning" entry={latestDiet.morning} />
+                        <MealLogCard title="Lunch" entry={latestDiet.lunch} />
+                        <MealLogCard title="Dinner" entry={latestDiet.dinner} />
+                        <MealLogCard title="Snacks" entry={latestDiet.snacks} />
+                      </>
+                    ) : (
+                       <p className="text-muted-foreground text-center">No diet history found.</p>
+                    )}
                 </CardContent>
             </Card>
         </div>
@@ -149,14 +142,11 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
   );
 }
 
-function MealPlanCard({ title, meal }: { title: string, meal: { veg: string, nonVeg: string }}) {
+function MealLogCard({ title, entry }: { title: string, entry: string }) {
     return (
-        <div className="p-4 bg-muted/50 rounded-lg">
-            <h4 className="font-semibold mb-2">{title}</h4>
-            <div className="text-sm space-y-2">
-                <p><span className="font-medium text-muted-foreground">Veg:</span> {meal.veg}</p>
-                <p><span className="font-medium text-muted-foreground">Non-Veg:</span> {meal.nonVeg}</p>
-            </div>
+        <div className="p-3 bg-muted/50 rounded-lg">
+            <h4 className="font-semibold mb-1 text-sm">{title}</h4>
+            <p className="text-sm text-muted-foreground">{entry || "Not logged."}</p>
         </div>
     )
 }

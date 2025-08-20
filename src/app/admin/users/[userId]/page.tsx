@@ -1,64 +1,103 @@
 
+'use client';
+
 import { UserProgress } from "@/components/admin/user-progress";
+import { useState, useEffect } from 'react';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, collection, query, orderBy, limit, getDocs, Timestamp } from 'firebase/firestore';
+import { Loader2 } from 'lucide-react';
 
-// Mock data - in a real app, you'd fetch this from your database
-const users = [
-  {
-    id: '1',
-    name: 'Sung Jin-Woo',
-    email: 'sung.jinwoo@hunter.net',
-    goal: 'Muscle Gain',
-    status: 'Active' as const,
-    level: 78,
-    lastActive: '2 hours ago',
-  },
-  {
-    id: '2',
-    name: 'Cha Hae-In',
-    email: 'cha.haein@hunter.net',
-    goal: 'Increase Endurance',
-    status: 'Active' as const,
-    level: 92,
-    lastActive: '1 day ago',
-  },
-];
 
-const workouts: Record<string, any[]> = {
-    '1': [
-        { name: "Push-ups", sets: "Daily", reps: "100", duration: null, completed: true },
-        { name: "Sit-ups", sets: "Daily", reps: "100", duration: null, completed: true },
-        { name: "Squats", sets: "Daily", reps: "100", duration: null, completed: false },
-        { name: "Running", sets: "Daily", reps: "10km", duration: "60 min", completed: false },
-    ],
-    '2': [
-        { name: "Sword Training", sets: "5", reps: "20 swings", duration: null, completed: true },
-        { name: "Agility Drills", sets: "10", reps: "5 min", duration: "50 min", completed: true },
-        { name: "Shadow Sparring", sets: "3", reps: "10 min", duration: "30 min", completed: true },
-    ],
+export type UserProfile = {
+  uid: string;
+  username: string;
+  email: string;
+  goal: string;
+  level: number;
+  lastCompletedQuest?: Timestamp;
+  role: 'user' | 'admin';
+  status: 'Active' | 'Inactive'; // For compatibility with existing components
 };
 
-const diets: Record<string, any> = {
-    '1': {
-        breakfast: { veg: "Oatmeal with berries", nonVeg: "Scrambled eggs with bacon" },
-        lunch: { veg: "Quinoa salad with roasted vegetables", nonVeg: "Grilled chicken breast with brown rice" },
-        dinner: { veg: "Lentil soup with whole wheat bread", nonVeg: "Steak with sweet potato" },
-        snacks: { veg: "Apple slices with peanut butter", nonVeg: "Beef jerky" },
-    },
-    '2': {
-        breakfast: { veg: "Greek yogurt with honey", nonVeg: "Smoked salmon on toast" },
-        lunch: { veg: "Tofu stir-fry", nonVeg: "Tuna salad sandwich" },
-        dinner: { veg: "Vegetable curry", nonVeg: "Roast lamb with mint sauce" },
-        snacks: { veg: "Mixed nuts", nonVeg: "Hard-boiled egg" },
-    },
+export type WorkoutLog = {
+  id: string;
+  completedAt: Timestamp;
+  exercises: { name: string; sets: string; reps: string; duration: string | null }[];
+};
+
+export type DietLog = {
+    id: string;
+    loggedAt: Timestamp;
+    morning: string;
+    lunch: string;
+    dinner: string;
+    snacks: string;
 };
 
 
 export default function UserProgressPage({ params }: { params: { userId: string } }) {
-  const user = users.find(u => u.id === params.userId);
-  const workout = workouts[params.userId];
-  const diet = diets[params.userId];
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
+  const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  if (!user || !workout || !diet) {
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!params.userId) return;
+      setLoading(true);
+
+      try {
+        // Fetch user profile
+        const userDocRef = doc(db, 'users', params.userId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          setUser({
+            uid: userDoc.id,
+            username: userData.username,
+            email: userData.email,
+            goal: userData.goal,
+            level: userData.level,
+            lastCompletedQuest: userData.lastCompletedQuest,
+            role: userData.role,
+            status: 'Active' // Assume active for now
+          });
+        } else {
+            throw new Error("User not found");
+        }
+
+        // Fetch latest workout
+        const workoutQuery = query(collection(db, `users/${params.userId}/workoutHistory`), orderBy('completedAt', 'desc'), limit(1));
+        const workoutSnapshot = await getDocs(workoutQuery);
+        const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
+        setWorkoutHistory(workouts);
+        
+        // Fetch latest diet log
+        const dietQuery = query(collection(db, `users/${params.userId}/dietHistory`), orderBy('loggedAt', 'desc'), limit(1));
+        const dietSnapshot = await getDocs(dietQuery);
+        const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
+        setDietHistory(diets);
+
+      } catch (error) {
+        console.error("Error fetching user progress data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [params.userId]);
+
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
     return (
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold">User not found</h1>
@@ -67,5 +106,5 @@ export default function UserProgressPage({ params }: { params: { userId: string 
     );
   }
 
-  return <UserProgress user={user} workout={workout} diet={diet} />;
+  return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} />;
 }
