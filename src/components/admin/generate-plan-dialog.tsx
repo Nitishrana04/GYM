@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import { useState } from 'react';
 import type { DayProps } from 'react-day-picker';
 import { DayPicker, useDayRender } from 'react-day-picker';
