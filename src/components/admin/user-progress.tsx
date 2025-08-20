@@ -93,7 +93,7 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Dumbbell /> Last Completed Workout</CardTitle>
-                    {latestWorkout && <CardDescription>Completed on {latestWorkout.completedAt.toDate().toLocaleDateString()}</CardDescription>}
+                    {latestWorkout && <CardDescription>Completed on {latestWorkout.completedAt?.toDate().toLocaleDateString()}</CardDescription>}
                 </CardHeader>
                 <CardContent>
                   {latestWorkout ? (
@@ -124,7 +124,7 @@ export function UserProgress({ user, workout, diet }: UserProgressProps) {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Utensils /> Last Logged Diet</CardTitle>
-                    {latestDiet && <CardDescription>Logged on {latestDiet.loggedAt.toDate().toLocaleDateString()}</CardDescription>}
+                    {latestDiet && <CardDescription>Logged on {latestDiet.loggedAt?.toDate().toLocaleDateString()}</CardDescription>}
                 </CardHeader>
                 <CardContent className="space-y-2">
                     {latestDiet ? (
