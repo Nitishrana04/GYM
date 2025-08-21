@@ -22,6 +22,7 @@ type Exercise = {
     reps: number | null;
     duration: string | null;
     completed: boolean;
+    points: number;
 }
 
 type DietLog = {
@@ -54,13 +55,21 @@ export function DailyOverview() {
             // A simple parser for the workout plan string. This should be made more robust.
             const parsedExercises: Exercise[] = plan.workoutPlan.split('\n')
                 .filter(line => line.startsWith('- '))
-                .map(line => ({
-                    name: line.replace(/- /g, '').split('(')[0]?.trim() || 'Unknown Exercise',
-                    sets: parseInt(line.match(/(\d+)x/)?.[1] || '3'),
-                    reps: parseInt(line.match(/x(\d+)/)?.[1] || '0') || null,
-                    duration: line.match(/\d+s/)?.[0] || null,
-                    completed: false,
-                }));
+                .map(line => {
+                     const name = line.replace(/- /g, '').split('(')[0]?.trim() || 'Unknown Exercise';
+                     const pointsMatch = name.match(/\[(\d+)pts\]/);
+                     const points = pointsMatch ? parseInt(pointsMatch[1]) : 10; // Default to 10 points
+                     const cleanName = name.replace(/\[\d+pts\]/,'').trim();
+
+                    return {
+                        name: cleanName,
+                        sets: parseInt(line.match(/(\d+)x/)?.[1] || '3'),
+                        reps: parseInt(line.match(/x(\d+)/)?.[1] || '0') || null,
+                        duration: line.match(/\d+s/)?.[0] || null,
+                        completed: false,
+                        points: points,
+                    }
+                });
             setWorkoutPlan(parsedExercises);
         } else {
             setWorkoutPlan([]);
@@ -88,15 +97,13 @@ export function DailyOverview() {
     const handleCompleteQuest = async () => {
         if (!allExercisesCompleted) return;
         setIsCompleting(true);
-        // Fix: Assign a static value per exercise instead of trying to read a non-existent property
-        const pointsPerExercise = 10;
-        const pointsEarned = workoutPlan.filter(ex => ex.completed).length * pointsPerExercise;
-        const completedExercises = workoutPlan
-            .filter(ex => ex.completed)
-            .map(({ name, sets, reps, duration }) => ({ name, sets, reps, duration }));
+        
+        const completedExercises = workoutPlan.filter(ex => ex.completed);
+        const pointsEarned = completedExercises.reduce((total, ex) => total + ex.points, 0);
+        const exercisesToLog = completedExercises.map(({ name, sets, reps, duration }) => ({ name, sets, reps, duration }));
     
         try {
-            await updateProgress(pointsEarned, completedExercises);
+            await updateProgress(pointsEarned, exercisesToLog);
             toast({
                 title: "Daily Quest Complete!",
                 description: `You've earned ${pointsEarned} points and your streak continues!`,
