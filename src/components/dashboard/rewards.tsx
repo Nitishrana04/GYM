@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Award, Star, Trophy, Loader2, Gift } from "lucide-react";
 import { cn } from '@/lib/utils';
-import { useUser } from '@/hooks/use-user';
+import { useUser } from '@/hooks/use-user.tsx';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 

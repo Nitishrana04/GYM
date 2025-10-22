@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Bot, Send, Loader2, Gem, Lock } from "lucide-react";
 import { ScrollArea } from '../ui/scroll-area';
 import { chat } from '@/ai/flows/coach';
-import { useUser } from '@/hooks/use-user';
+import { useUser } from '@/hooks/use-user.tsx';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import Link from 'next/link';
 
@@ -38,7 +38,7 @@ export function AiCoach() {
         setIsLoading(true);
 
         try {
-            const historyForAI = newMessages.slice(0, -1); // Pass all messages except the current user input
+            const historyForAI = newMessages.slice(0, -1).map(m => ({...m}));
             const response = await chat({ history: historyForAI, question: input });
             const aiMessage: Message = { sender: 'ai', text: response.response };
             setMessages(prev => [...prev, aiMessage]);
