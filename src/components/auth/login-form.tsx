@@ -16,7 +16,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
-  email: z.string().min(1, { message: 'Please enter your email or username.' }),
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
@@ -40,24 +40,21 @@ export function LoginForm() {
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
-        // Check for user role in Firestore
         const userDocRef = doc(db, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
 
-        let userRole = 'user'; // Default role
+        let userRole = 'user';
 
         if (userDoc.exists()) {
             const userData = userDoc.data();
             userRole = userData.role || 'user';
         } 
         
-        // Designate the admin user if their email matches and role isn't set
         if (user.email === 'nitishranajaat@gmail.com' && userRole !== 'admin') {
             await setDoc(userDocRef, { role: 'admin' }, { merge: true });
             userRole = 'admin';
         }
         
-        // Redirect based on role
         if (userRole === 'admin') {
             router.push('/admin/dashboard');
         } else {
@@ -88,7 +85,7 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email or Username</FormLabel>
+              <FormLabel>Email</FormLabel>
               <FormControl>
                 <Input placeholder="your-email@email.com" {...field} />
               </FormControl>

@@ -46,7 +46,6 @@ export default function ProfilePage() {
             const userDocRef = doc(db, 'users', user.uid);
             const dataToSave = {
                 username: profile.username,
-                email: profile.email,
                 goal: profile.goal,
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
@@ -66,11 +65,11 @@ export default function ProfilePage() {
         }
     };
     
-    const getSubscriptionBadgeVariant = (subscription: string) => {
+    const getSubscriptionBadgeVariant = (subscription?: string) => {
         switch (subscription) {
-            case 'gold': return 'gold';
-            case 'silver': return 'silver';
-            default: return 'outline';
+            case 'gold': return {className: "bg-yellow-400/20 text-yellow-300 border-yellow-400/50"};
+            case 'silver': return {className: "bg-slate-400/20 text-slate-300 border-slate-400/50"};
+            default: return {variant: 'outline'};
         }
     }
 
@@ -104,7 +103,7 @@ export default function ProfilePage() {
                      <div className="space-y-2">
                         <Label>Subscription Plan</Label>
                         <div className="flex items-center gap-4">
-                             <Badge variant={getSubscriptionBadgeVariant(profile?.subscription || 'bronze')}>
+                             <Badge {...getSubscriptionBadgeVariant(profile?.subscription)}>
                                 <Gem className="mr-2 h-4 w-4"/>
                                 {profile?.subscription ? profile.subscription.charAt(0).toUpperCase() + profile.subscription.slice(1) : 'Bronze'} Plan
                             </Badge>
@@ -120,7 +119,7 @@ export default function ProfilePage() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" value={profile?.email || ''} onChange={handleProfileChange} disabled />
+                            <Input id="email" type="email" value={profile?.email || ''} disabled />
                         </div>
                     </div>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

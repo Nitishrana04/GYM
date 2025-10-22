@@ -12,7 +12,6 @@ import { Textarea } from '../ui/textarea';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { usePlan } from '@/hooks/use-plan'; // Import the new hook
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 
@@ -28,15 +27,14 @@ type Exercise = {
 type DietLog = {
     morning: string;
     lunch: string;
-    dinner: string;
+dinner: string;
     snacks: string;
 };
 
 
 export function DailyOverview() {
     const { toast } = useToast();
-    const { user, updateProgress, loading: userLoading, hasCompletedQuestToday, logDiet, hasLoggedDietToday } = useUser();
-    const { plan, loading: planLoading } = usePlan(user?.uid);
+    const { updateProgress, loading, hasCompletedQuestToday, logDiet, hasLoggedDietToday, plan } = useUser();
 
     const [workoutPlan, setWorkoutPlan] = useState<Exercise[]>([]);
     const [dietPlan, setDietPlan] = useState<any>(null); // Simplified for now
@@ -76,7 +74,6 @@ export function DailyOverview() {
         }
 
         if (plan?.dietPlan) {
-            // For now, we'll just display the raw diet plan text.
             setDietPlan(plan.dietPlan);
         } else {
             setDietPlan(null);
@@ -152,8 +149,6 @@ export function DailyOverview() {
         }
     }
 
-    const isLoading = userLoading || planLoading;
-
 
     return (
         <Card>
@@ -162,7 +157,7 @@ export function DailyOverview() {
                 <CardDescription>Your daily workout and diet objectives.</CardDescription>
             </CardHeader>
             <CardContent>
-                {isLoading ? (
+                {loading ? (
                     <div className="flex justify-center items-center h-48">
                         <Loader2 className="h-8 w-8 animate-spin" />
                     </div>
@@ -194,7 +189,7 @@ export function DailyOverview() {
                                 </ul>
                                 {allExercisesCompleted && (
                                     <div className="flex justify-end pt-4 mt-4 border-t">
-                                        <Button onClick={handleCompleteQuest} disabled={isCompleting || userLoading || hasCompletedQuestToday}>
+                                        <Button onClick={handleCompleteQuest} disabled={isCompleting || loading || hasCompletedQuestToday}>
                                            {isCompleting ? <Loader2 className="animate-spin" /> : "Complete Daily Quest"}
                                         </Button>
                                     </div>
@@ -227,7 +222,7 @@ export function DailyOverview() {
                                     <DietAccordionItem meal="snacks" title="Snacks" value={dietLog.snacks} onChange={handleDietLogChange} />
                                 </Accordion>
                                 <div className="flex justify-end pt-4 mt-4 border-t">
-                                    <Button onClick={handleLogDiet} disabled={isLoggingDiet || userLoading || hasLoggedDietToday}>
+                                    <Button onClick={handleLogDiet} disabled={isLoggingDiet || loading || hasLoggedDietToday}>
                                         {isLoggingDiet ? <Loader2 className="animate-spin" /> : "Log Full Day's Diet"}
                                     </Button>
                                 </div>

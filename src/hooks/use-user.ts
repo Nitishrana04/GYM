@@ -2,10 +2,17 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc, onSnapshot } from 'firebase/firestore';
+
+// Types
+export type Plan = {
+  date: Timestamp;
+  workoutPlan: string | null;
+  dietPlan: string | null;
+};
 
 type WorkoutExercise = {
     name: string;
@@ -34,7 +41,35 @@ type DietLog = {
     snacks: string;
 };
 
-// Function to determine class based on level
+export type UserContextType = {
+    user: FirebaseUser | null;
+    profile: UserProfile | null;
+    plan: Plan | null;
+    loading: boolean;
+    updateProgress: (pointsEarned: number, exercises: WorkoutExercise[]) => Promise<void>;
+    logDiet: (dietLog: DietLog) => Promise<void>;
+    redeemPoints: (pointsToRedeem: number, upiId: string) => Promise<void>;
+    getClassFromLevel: (level: number) => string;
+    hasCompletedQuestToday: boolean;
+    hasLoggedDietToday: boolean;
+    refetch: (firebaseUser: FirebaseUser) => Promise<void>;
+};
+
+
+// Helper Functions
+function isSameDay(d1: Date, d2: Date) {
+    return d1.getFullYear() === d2.getFullYear() &&
+        d1.getMonth() === d2.getMonth() &&
+        d1.getDate() === d2.getDate();
+}
+
+function formatDate(date: Date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 const getClassFromLevel = (level: number): string => {
     if (level < 10) return "Rookie";
     if (level < 20) return "Hunter";
@@ -48,67 +83,89 @@ const getClassFromLevel = (level: number): string => {
     return "Ruler";
 };
 
-// Define how many points are needed to level up
 const POINTS_PER_LEVEL = 100;
 
-function isSameDay(d1: Date, d2: Date) {
-    return d1.getFullYear() === d2.getFullYear() &&
-        d1.getMonth() === d2.getMonth() &&
-        d1.getDate() === d2.getDate();
-}
+// Context
+const UserContext = createContext<UserContextType | null>(null);
 
-
-export function useUser() {
+// Provider
+export function UserProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<FirebaseUser | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [plan, setPlan] = useState<Plan | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const fetchUserProfile = useCallback(async (firebaseUser: FirebaseUser) => {
-        setLoading(true);
+    const refetch = useCallback(async (firebaseUser: FirebaseUser) => {
         try {
             const userDocRef = doc(db, 'users', firebaseUser.uid);
             const userDoc = await getDoc(userDocRef);
             if (userDoc.exists()) {
                 const userData = userDoc.data() as UserProfile;
-                 // Ensure subscription field exists for older users
                 if (!userData.subscription) {
                     userData.subscription = 'bronze';
                 }
                 setProfile(userData);
-            } else {
-                console.log("User document not found in Firestore.");
-                setProfile(null);
             }
         } catch (error) {
-            console.error("Error fetching user profile:", error);
-        } finally {
-            setLoading(false);
+            console.error("Error refetching user profile:", error);
         }
     }, []);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
             if (firebaseUser) {
                 setUser(firebaseUser);
-                fetchUserProfile(firebaseUser);
+                setLoading(true);
+
+                // Subscribe to user profile
+                const userDocRef = doc(db, 'users', firebaseUser.uid);
+                const unsubscribeProfile = onSnapshot(userDocRef, (doc) => {
+                    if (doc.exists()) {
+                        const userData = doc.data() as UserProfile;
+                        if (!userData.subscription) {
+                            userData.subscription = 'bronze';
+                        }
+                        setProfile(userData);
+                    } else {
+                        setProfile(null);
+                    }
+                    setLoading(false);
+                });
+
+                // Subscribe to today's plan
+                const todayStr = formatDate(new Date());
+                const planDocRef = doc(db, `users/${firebaseUser.uid}/plans`, todayStr);
+                const unsubscribePlan = onSnapshot(planDocRef, (doc) => {
+                    if (doc.exists()) {
+                        setPlan(doc.data() as Plan);
+                    } else {
+                        setPlan(null);
+                    }
+                });
+                
+                return () => {
+                    unsubscribeProfile();
+                    unsubscribePlan();
+                }
+
             } else {
                 setUser(null);
                 setProfile(null);
+                setPlan(null);
                 setLoading(false);
             }
         });
 
-        return () => unsubscribe();
-    }, [fetchUserProfile]);
+        return () => unsubscribeAuth();
+    }, []);
+
+
+    const hasCompletedQuestToday = profile?.lastCompletedQuest ? isSameDay(profile.lastCompletedQuest.toDate(), new Date()) : false;
+    const hasLoggedDietToday = profile?.lastLoggedDiet ? isSameDay(profile.lastLoggedDiet.toDate(), new Date()) : false;
 
     const updateProgress = async (pointsEarned: number, exercises: WorkoutExercise[]) => {
-        if (!user || !profile) {
-            throw new Error("User not authenticated or profile not loaded.");
-        }
-        
-        if (hasCompletedQuestToday) {
-            throw new Error("You have already completed the daily quest today.");
-        }
+        if (!user || !profile) throw new Error("User not authenticated or profile not loaded.");
+        if (hasCompletedQuestToday) throw new Error("You have already completed the daily quest today.");
 
         const batch = writeBatch(db);
         const userDocRef = doc(db, 'users', user.uid);
@@ -122,14 +179,12 @@ export function useUser() {
             lastCompletedQuest: serverTimestamp(),
         };
 
-        if (newLevel > profile.level) {
-            updates.level = newLevel;
-        }
+        if (newLevel > profile.level) updates.level = newLevel;
 
         batch.update(userDocRef, updates);
 
         const today = new Date();
-        const historyId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const historyId = formatDate(today);
         const historyDocRef = doc(db, `users/${user.uid}/workoutHistory`, historyId);
 
         batch.set(historyDocRef, {
@@ -139,43 +194,26 @@ export function useUser() {
         });
 
         await batch.commit();
-        
-        await fetchUserProfile(user);
     };
 
     const logDiet = async (dietLog: DietLog) => {
-        if (!user || !profile) {
-            throw new Error("User not authenticated or profile not loaded.");
-        }
-
-        if (hasLoggedDietToday) {
-            throw new Error("You have already logged your diet today.");
-        }
+        if (!user || !profile) throw new Error("User not authenticated or profile not loaded.");
+        if (hasLoggedDietToday) throw new Error("You have already logged your diet today.");
 
         const batch = writeBatch(db);
         const userDocRef = doc(db, 'users', user.uid);
 
         batch.update(userDocRef, { lastLoggedDiet: serverTimestamp() });
 
-        const today = new Date();
-        const historyId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const historyId = formatDate(new Date());
         const dietHistoryDocRef = doc(db, `users/${user.uid}/dietHistory`, historyId);
 
-        batch.set(dietHistoryDocRef, {
-            loggedAt: serverTimestamp(),
-            ...dietLog,
-        });
+        batch.set(dietHistoryDocRef, { loggedAt: serverTimestamp(), ...dietLog });
 
         await batch.commit();
-        await fetchUserProfile(user);
     };
 
-    const redeemPoints = async (pointsToRedeem: number, upiId: string) => {
-        if (!user || !profile) {
-            throw new Error("User not authenticated or profile not loaded.");
-        }
-        if (profile.subscription !== 'gold') {
-            throw new Error("Point redemption is only available for Gold Plan members.");
+alue for Gold Plan members.");
         }
         if (profile.points < pointsToRedeem) {
             throw new Error("Insufficient points.");
@@ -184,12 +222,8 @@ export function useUser() {
         const batch = writeBatch(db);
         const userDocRef = doc(db, 'users', user.uid);
         
-        // 1. Decrement user points
-        batch.update(userDocRef, {
-            points: increment(-pointsToRedeem)
-        });
+        batch.update(userDocRef, { points: increment(-pointsToRedeem) });
 
-        // 2. Create a redemption request document
         const redemptionRequestRef = doc(collection(db, "redemptionRequests"));
         batch.set(redemptionRequestRef, {
             userId: user.uid,
@@ -197,19 +231,35 @@ export function useUser() {
             pointsRedeemed: pointsToRedeem,
             upiId: upiId,
             requestedAt: serverTimestamp(),
-            status: "pending", // initial status
+            status: "pending",
         });
 
         await batch.commit();
-        
-        // Refresh user profile to show updated points
-        await fetchUserProfile(user);
     };
 
 
-    const hasCompletedQuestToday = profile?.lastCompletedQuest ? isSameDay(profile.lastCompletedQuest.toDate(), new Date()) : false;
-    const hasLoggedDietToday = profile?.lastLoggedDiet ? isSameDay(profile.lastLoggedDiet.toDate(), new Date()) : false;
+    const value = {
+        user,
+        profile,
+        plan,
+        loading,
+        updateProgress,
+        logDiet,
+        redeemPoints,
+        getClassFromLevel,
+        hasCompletedQuestToday,
+        hasLoggedDietToday,
+        refetch,
+    };
 
+    return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
+}
 
-    return { user, profile, loading, updateProgress, getClassFromLevel, hasCompletedQuestToday, logDiet, hasLoggedDietToday, redeemPoints };
+// Hook
+export function useUser() {
+    const context = useContext(UserContext);
+    if (!context) {
+        throw new Error('useUser must be used within a UserProvider');
+    }
+    return context;
 }
