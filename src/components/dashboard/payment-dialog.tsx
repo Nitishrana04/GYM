@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user.tsx';
+import { RAZORPAY_KEY_ID } from '@/lib/config';
 
 declare global {
     interface Window {
@@ -51,7 +52,7 @@ export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isPro
         };
 
         const options = {
-            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            key: RAZORPAY_KEY_ID,
             amount: orderDetails.amount,
             currency: orderDetails.currency,
             name: "Level Up Fitness",
