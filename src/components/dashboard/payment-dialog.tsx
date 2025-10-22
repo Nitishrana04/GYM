@@ -10,10 +10,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { CreditCard, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user.tsx';
+
+declare global {
+    interface Window {
+        Razorpay: any;
+    }
+}
 
 export type SubscriptionPlan = {
     name: string;
@@ -34,16 +39,60 @@ interface PaymentDialogProps {
 
 export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isProcessing }: PaymentDialogProps) {
     const { toast } = useToast();
+    const { profile } = useUser();
     
-    const handleSimulatedPayment = async () => {
-        if (!plan) return;
+    const handlePayment = async () => {
+        if (!plan || !profile) return;
 
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        // In a real app, you'd fetch this from a secure backend endpoint
+        const orderDetails = {
+            amount: plan.priceInr * 100, // Amount in paise
+            currency: "INR",
+            // You can add a receipt ID here
+        };
 
-        // In a real app, you'd get a success response from your payment provider.
-        // For now, we'll just assume it was successful.
-        onPaymentSuccess(plan);
+        const options = {
+            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+            amount: orderDetails.amount,
+            currency: orderDetails.currency,
+            name: "Level Up Fitness",
+            description: `Upgrade to ${plan.name} Plan`,
+            image: "https://placehold.co/100x100.png", // Replace with your logo
+            // In a real app, you would generate an order_id on your server and pass it here
+            // order_id: 'order_9A33XG5Acr', 
+            handler: function (response: any) {
+                // This function is called on a successful payment.
+                // In a production app, you should verify the payment signature on your server.
+                console.log("Razorpay Response:", response);
+                toast({
+                    title: 'Payment Successful',
+                    description: 'Verifying payment and upgrading your plan...',
+                });
+                onPaymentSuccess(plan);
+            },
+            prefill: {
+                name: profile.username,
+                email: profile.email,
+            },
+            notes: {
+                address: "Level Up Fitness HQ"
+            },
+            theme: {
+                color: "#8A2BE2" // Accent color
+            }
+        };
+
+        const razorpay = new window.Razorpay(options);
+        razorpay.on('payment.failed', function (response: any) {
+            console.error("Razorpay Payment Failed:", response.error);
+            toast({
+                variant: 'destructive',
+                title: 'Payment Failed',
+                description: response.error.description || 'Something went wrong. Please try again.',
+            });
+        });
+        
+        razorpay.open();
     }
     
     if (!plan) return null;
@@ -54,33 +103,16 @@ export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isPro
                 <DialogHeader>
                     <DialogTitle>Upgrade to {plan.name} Plan</DialogTitle>
                     <DialogDescription>
-                        Complete the payment of <span className="font-bold text-foreground">₹{plan.priceInr}</span> to unlock new features.
+                        You are about to purchase the {plan.name} plan for <span className="font-bold text-foreground">₹{plan.priceInr}</span>.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="card-number">Card Number</Label>
-                        <div className="relative">
-                             <Input id="card-number" placeholder="0000 0000 0000 0000" />
-                             <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-4">
-                        <div className="space-y-2 col-span-2">
-                             <Label htmlFor="expiry">Expiry Date</Label>
-                             <Input id="expiry" placeholder="MM / YY" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="cvc">CVC</Label>
-                             <Input id="cvc" placeholder="123" />
-                        </div>
-                    </div>
-                     <p className="text-xs text-muted-foreground text-center pt-2">This is a simulated payment form. No real transaction will occur.</p>
+                <div className="py-4 text-center">
+                    <p className="text-sm text-muted-foreground">You will be redirected to Razorpay to complete your payment securely.</p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isProcessing}>Cancel</Button>
-                    <Button onClick={handleSimulatedPayment} disabled={isProcessing}>
-                        {isProcessing ? <Loader2 className="animate-spin" /> : `Pay ₹${plan.priceInr}`}
+                    <Button onClick={handlePayment} disabled={isProcessing}>
+                        {isProcessing ? <Loader2 className="animate-spin" /> : `Proceed to Pay ₹${plan.priceInr}`}
                     </Button>
                 </DialogFooter>
             </DialogContent>
