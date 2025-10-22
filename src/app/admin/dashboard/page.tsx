@@ -42,6 +42,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { errorEmitter } from '@/lib/error-emitter';
+import { FirestorePermissionError } from '@/lib/errors';
 
 
 type User = {
@@ -158,23 +160,25 @@ export default function AdminDashboardPage() {
   }
 
   const handleRedemptionRequest = async (requestId: string, newStatus: 'approved' | 'rejected') => {
-    try {
-        const requestDocRef = doc(db, 'redemptionRequests', requestId);
-        await updateDoc(requestDocRef, { status: newStatus });
+    const requestDocRef = doc(db, 'redemptionRequests', requestId);
+    const dataToUpdate = { status: newStatus };
+
+    updateDoc(requestDocRef, dataToUpdate)
+      .then(() => {
         toast({
-            title: `Request ${newStatus}`,
-            description: `The redemption request has been successfully ${newStatus}.`,
+          title: `Request ${newStatus}`,
+          description: `The redemption request has been successfully ${newStatus}.`,
         });
-        // Refresh data
-        fetchDashboardData();
-    } catch (error) {
-         console.error(`Error updating request status:`, error);
-        toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to update the request status.",
+        fetchDashboardData(); // Refresh data
+      })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: requestDocRef.path,
+          operation: 'update',
+          requestResourceData: dataToUpdate,
         });
-    }
+        errorEmitter.emit('permission-error', permissionError);
+      });
   }
 
   const getRelativeTime = (timestamp?: Timestamp) => {
@@ -493,5 +497,3 @@ export default function AdminDashboardPage() {
     </>
   );
 }
-
-    
