@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Bot, Send, Loader2, Gem, Lock } from "lucide-react";
 import { ScrollArea } from '../ui/scroll-area';
 import { chat } from '@/ai/flows/coach';
-import { useUser } from '@/hooks/use-user';
+import { useUser } from '@/hooks/use-user.tsx';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import Link from 'next/link';
 

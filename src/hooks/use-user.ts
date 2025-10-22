@@ -212,8 +212,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
         await batch.commit();
     };
-
-alue for Gold Plan members.");
+    
+    const redeemPoints = async (pointsToRedeem: number, upiId: string) => {
+        if (!user || !profile) {
+            throw new Error("User not authenticated or profile not loaded.");
+        }
+        if (profile.subscription !== 'gold') {
+            throw new Error("Point redemption is a feature available for Gold Plan members.");
         }
         if (profile.points < pointsToRedeem) {
             throw new Error("Insufficient points.");
