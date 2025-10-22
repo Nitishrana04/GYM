@@ -39,7 +39,7 @@ export function DashboardHeader() {
                 </Avatar>
                 <div>
                     <h1 className="text-2xl font-bold tracking-tighter">Welcome, {profile?.username || 'Hunter'}!</h1>
-                    <p className="text-muted-foreground">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">{profile?.goal || 'Not Set'}</Badge></p>
+                    <div className="text-muted-foreground">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">{profile?.goal || 'Not Set'}</Badge></div>
                 </div>
             </div>
             <div className="flex items-center gap-2 p-3 bg-card border rounded-lg">
