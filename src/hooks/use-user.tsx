@@ -49,6 +49,7 @@ export type UserContextType = {
     updateProgress: (pointsEarned: number, exercises: WorkoutExercise[]) => Promise<void>;
     logDiet: (dietLog: DietLog) => Promise<void>;
     redeemPoints: (pointsToRedeem: number, upiId: string) => Promise<void>;
+    updateSubscription: (newPlan: 'bronze' | 'silver' | 'gold') => Promise<void>;
     getClassFromLevel: (level: number) => string;
     hasCompletedQuestToday: boolean;
     hasLoggedDietToday: boolean;
@@ -242,6 +243,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         await batch.commit();
     };
 
+    const updateSubscription = async (newPlan: 'bronze' | 'silver' | 'gold') => {
+        if (!user) throw new Error("User not authenticated.");
+        const userDocRef = doc(db, 'users', user.uid);
+        await updateDoc(userDocRef, { subscription: newPlan });
+    };
+
 
     const value = {
         user,
@@ -251,6 +258,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         updateProgress,
         logDiet,
         redeemPoints,
+        updateSubscription,
         getClassFromLevel,
         hasCompletedQuestToday,
         hasLoggedDietToday,
