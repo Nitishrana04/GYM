@@ -5,7 +5,6 @@ import * as React from 'react';
 import { useState } from 'react';
 import type { DayProps } from 'react-day-picker';
 import { useDayRender } from 'react-day-picker';
-
 import {
   Dialog,
   DialogContent,
@@ -26,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { generatePlan } from '@/ai/flows/planner';
 
 
 type User = {
@@ -68,19 +68,52 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
     const { toast } = useToast();
 
     const handleGenerateWorkout = async () => {
+        if (!user) return;
         setIsGenerating(true);
-        // TODO: Call AI workout generation flow
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate AI delay
-        setWorkoutPlan("Placeholder AI workout plan:\n- 3x12 Squats\n- 3x15 Push-ups\n- 3x60s Plank");
-        setIsGenerating(false);
+        try {
+            const result = await generatePlan({
+                planType: 'workout',
+                user: {
+                    goal: user.goal,
+                    level: user.level,
+                }
+            });
+            setWorkoutPlan(result.plan);
+        } catch (error) {
+            console.error("Error generating workout plan:", error);
+            toast({
+                variant: 'destructive',
+                title: 'AI Generation Failed',
+                description: 'Could not generate workout plan.'
+            });
+        } finally {
+            setIsGenerating(false);
+        }
     }
     
     const handleGenerateDiet = async () => {
+        if (!user) return;
         setIsGenerating(true);
-        // TODO: Call AI diet generation flow
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate AI delay
-        setDietPlan(`Placeholder AI ${dietType} diet plan:\n- Breakfast: Oatmeal\n- Lunch: Quinoa Salad\n- Dinner: Lentil Soup`);
-        setIsGenerating(false);
+         try {
+            const result = await generatePlan({
+                planType: 'diet',
+                user: {
+                    goal: user.goal,
+                    level: user.level,
+                },
+                dietPreference: dietType,
+            });
+            setDietPlan(result.plan);
+        } catch (error) {
+            console.error("Error generating diet plan:", error);
+            toast({
+                variant: 'destructive',
+                title: 'AI Generation Failed',
+                description: 'Could not generate diet plan.'
+            });
+        } finally {
+            setIsGenerating(false);
+        }
     }
     
     const handleOpenChange = (open: boolean) => {
@@ -274,3 +307,5 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         </Dialog>
     );
 }
+
+    
