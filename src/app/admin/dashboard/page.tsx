@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle, Gem } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +44,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
+import { cn } from '@/lib/utils';
 
 
 type User = {
@@ -56,6 +57,7 @@ type User = {
   lastCompletedQuest?: Timestamp;
   role: 'user' | 'admin';
   streak: number;
+  subscription: 'bronze' | 'silver' | 'gold';
 };
 
 type RedemptionRequest = {
@@ -208,6 +210,14 @@ export default function AdminDashboardPage() {
     if (minutes === 1) return `1 minute ago`;
     return 'Just now';
   };
+  
+  const getSubscriptionBadgeVariant = (subscription?: string) => {
+    switch (subscription) {
+        case 'gold': return "bg-yellow-400/20 text-yellow-300 border-yellow-400/50";
+        case 'silver': return "bg-slate-400/20 text-slate-300 border-slate-400/50";
+        default: return "bg-amber-700/20 text-amber-500 border-amber-700/50";
+    }
+}
 
   const usersExcludingAdmin = users.filter(u => u.role !== 'admin');
   const totalUsers = usersExcludingAdmin.length;
@@ -304,8 +314,8 @@ export default function AdminDashboardPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>User</TableHead>
+                  <TableHead>Subscription</TableHead>
                   <TableHead className="hidden sm:table-cell">Status</TableHead>
-                  <TableHead className="hidden lg:table-cell">Goal</TableHead>
                   <TableHead className="hidden md:table-cell">Last Active</TableHead>
                   <TableHead className="text-right">Points</TableHead>
                   <TableHead>
@@ -320,12 +330,17 @@ export default function AdminDashboardPage() {
                       <div className="font-medium">{user.username} (Lvl. {user.level})</div>
                       <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
                     </TableCell>
+                    <TableCell>
+                         <Badge variant="outline" className={cn(getSubscriptionBadgeVariant(user.subscription))}>
+                             <Gem className="mr-1.5 h-3 w-3" />
+                            {user.subscription ? user.subscription.charAt(0).toUpperCase() + user.subscription.slice(1) : 'Bronze'}
+                        </Badge>
+                    </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant={'default'} className={'bg-green-600/20 text-green-400 border-green-600/40'}>
                         Active
                       </Badge>
                     </TableCell>
-                    <TableCell className="hidden lg:table-cell">{user.goal}</TableCell>
                      <TableCell className="hidden md:table-cell">{getRelativeTime(user.lastCompletedQuest)}</TableCell>
                     <TableCell className="text-right font-semibold text-yellow-400">{user.points?.toLocaleString() || 0}</TableCell>
                     <TableCell className="text-right">
@@ -506,3 +521,5 @@ export default function AdminDashboardPage() {
     </>
   );
 }
+
+    

@@ -6,10 +6,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift, Calendar, Clock } from "lucide-react";
+import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift, Calendar, Clock, Gem } from "lucide-react";
 import Link from 'next/link';
 import type { UserProfile, WorkoutLog, DietLog, RedemptionLog } from "@/app/admin/users/[userId]/page";
 import { Timestamp } from "firebase/firestore";
+import { cn } from "@/lib/utils";
 
 interface UserProgressProps {
   user: UserProfile;
@@ -40,6 +41,14 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
     if (minutes === 1) return `1 minute ago`;
     return 'Just now';
   };
+  
+  const getSubscriptionBadgeVariant = (subscription?: string) => {
+    switch (subscription) {
+        case 'gold': return "bg-yellow-400/20 text-yellow-300 border-yellow-400/50";
+        case 'silver': return "bg-slate-400/20 text-slate-300 border-slate-400/50";
+        default: return "bg-amber-700/20 text-amber-500 border-amber-700/50";
+    }
+}
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
@@ -69,6 +78,13 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
                 </div>
             </CardHeader>
             <CardContent className="space-y-4">
+                 <div>
+                    <h3 className="font-semibold">Subscription Plan</h3>
+                     <Badge variant="outline" className={cn("mt-1", getSubscriptionBadgeVariant(user.subscription))}>
+                        <Gem className="mr-1.5 h-3 w-3" />
+                        {user.subscription ? user.subscription.charAt(0).toUpperCase() + user.subscription.slice(1) : 'Bronze'}
+                    </Badge>
+                </div>
                 <div>
                     <h3 className="font-semibold">Status</h3>
                     <Badge variant={user.status === 'Active' ? 'default' : 'secondary'} className={user.status === 'Active' ? 'bg-green-600/20 text-green-400 border-green-600/40' : ''}>

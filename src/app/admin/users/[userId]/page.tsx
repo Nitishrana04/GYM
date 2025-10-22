@@ -19,6 +19,7 @@ export type UserProfile = {
   lastLoggedDiet?: Timestamp;
   role: 'user' | 'admin';
   status: 'Active' | 'Inactive'; // For compatibility with existing components
+  subscription: 'bronze' | 'silver' | 'gold';
 };
 
 export type WorkoutLog = {
@@ -72,7 +73,8 @@ export default function UserProgressPage({ params }: { params: { userId: string 
             lastCompletedQuest: userData.lastCompletedQuest,
             lastLoggedDiet: userData.lastLoggedDiet,
             role: userData.role,
-            status: 'Active' // Assume active for now
+            status: 'Active', // Assume active for now
+            subscription: userData.subscription || 'bronze',
           });
         } else {
             throw new Error("User not found");
