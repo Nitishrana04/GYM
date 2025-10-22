@@ -10,35 +10,40 @@ import { cn } from "@/lib/utils";
 const plans = [
     {
         name: "Bronze",
-        price: "Free",
+        price: "₹0 / Free",
         features: [
-            "Access to basic workout quests",
-            "Limited daily points",
-            "Free AI chat (limited queries)",
+            "Basic access for new users.",
+            "Limited daily quests (2–3).",
+            "AI chat (5 messages/day).",
+            "Perfect for onboarding users.",
         ],
         cta: "Your Current Plan",
         variant: 'bronze'
     },
     {
         name: "Silver",
-        price: "₹499/mo",
+        price: "₹199/mo",
         features: [
-            "Personalized workout & diet plans",
-            "Higher daily points earning limit",
-            "Unlocks weekly progress insights",
-            "Affordable monthly subscription",
+            "All Bronze features +",
+            "Full workout & diet plan.",
+            "10–15 daily quests.",
+            "AI chat (unlimited).",
+            "Weekly performance insights.",
+            "Suitable for consistent users.",
         ],
         cta: "Upgrade to Silver",
         variant: 'silver'
     },
     {
         name: "Gold",
-        price: "₹999/mo",
+        price: "₹499/mo",
         features: [
-            "All Silver features",
-            "Point Redemption feature unlocked",
-            "Advanced AI coach with unlimited chat",
-            "Exclusive challenges & rewards",
+            "All Silver features +",
+            "Point redemption (cash rewards) access.",
+            "Exclusive weekly challenges.",
+            "Priority access to AI coach (fast replies).",
+            "Early access to new features.",
+            "Great for serious fitness enthusiasts.",
         ],
         cta: "Upgrade to Gold",
         variant: 'gold'
