@@ -38,8 +38,8 @@ export function AiCoach() {
         setIsLoading(true);
 
         try {
-            const history = messages;
-            const response = await chat({ history, question: input });
+            const historyForAI = newMessages.slice(0, -1); // Pass all messages except the current user input
+            const response = await chat({ history: historyForAI, question: input });
             const aiMessage: Message = { sender: 'ai', text: response.response };
             setMessages(prev => [...prev, aiMessage]);
         } catch (error) {

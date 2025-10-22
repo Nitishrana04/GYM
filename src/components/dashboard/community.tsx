@@ -10,6 +10,7 @@ import { db } from '@/lib/firebase';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 
 type LeaderboardUser = {
+    uid: string;
     username: string;
     streak: number;
     avatar?: string; // Placeholder for avatar functionality
@@ -30,6 +31,7 @@ export function Community() {
                 querySnapshot.forEach((doc) => {
                     const data = doc.data();
                     topUsers.push({
+                        uid: doc.id,
                         username: data.username,
                         streak: data.streak,
                     });
@@ -75,7 +77,7 @@ export function Community() {
                                 <div className="flex items-center gap-3">
                                         <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
                                         <Avatar className="h-8 w-8">
-                                            <AvatarImage src={`https://placehold.co/40x40.png?text=${user.username.charAt(0)}`} data-ai-hint="warrior avatar" />
+                                            <AvatarImage src={`https://picsum.photos/seed/${user.uid}/40/40`} data-ai-hint="warrior avatar" />
                                             <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <span className="font-medium text-sm">{user.username}</span>

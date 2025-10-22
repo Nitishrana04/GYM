@@ -69,7 +69,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
         <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center gap-4">
                 <Avatar className="h-16 w-16">
-                    <AvatarImage src={`https://placehold.co/100x100.png?text=${user.username.charAt(0)}`} alt={user.username} data-ai-hint="warrior avatar" />
+                    <AvatarImage src={`https://picsum.photos/seed/${user.uid}/100/100`} alt={user.username} data-ai-hint="warrior avatar" />
                     <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>

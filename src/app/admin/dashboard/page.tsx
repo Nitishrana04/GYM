@@ -420,7 +420,7 @@ export default function AdminDashboardPage() {
                                             <div className="flex items-center gap-3">
                                                     <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
                                                     <Avatar className="h-10 w-10">
-                                                        <AvatarImage src={`https://placehold.co/40x40.png?text=${user.username.charAt(0)}`} data-ai-hint="warrior avatar" />
+                                                        <AvatarImage src={`https://picsum.photos/seed/${user.uid}/40/40`} data-ai-hint="warrior avatar" />
                                                         <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
                                                     </Avatar>
                                                     <div>

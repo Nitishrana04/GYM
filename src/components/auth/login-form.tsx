@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { auth, db } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
@@ -50,11 +50,6 @@ export function LoginForm() {
             const userData = userDoc.data();
             userRole = userData.role || 'user';
         } 
-        
-        if (user.email === 'nitishranajaat@gmail.com' && userRole !== 'admin') {
-            await setDoc(userDocRef, { role: 'admin' }, { merge: true });
-            userRole = 'admin';
-        }
         
         if (userRole === 'admin') {
             router.push('/admin/dashboard');

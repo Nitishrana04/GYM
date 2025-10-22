@@ -7,7 +7,7 @@ import { Coins, Loader2 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 
 export function DashboardHeader() {
-    const { profile, loading } = useUser();
+    const { user, profile, loading } = useUser();
 
     if (loading) {
         return (
@@ -34,7 +34,7 @@ export function DashboardHeader() {
         <header className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
                 <Avatar className="h-16 w-16 border-2 border-accent">
-                    <AvatarImage src={`https://placehold.co/100x100.png?text=${profile?.username?.charAt(0)}`} alt="User Avatar" data-ai-hint="warrior avatar" />
+                    <AvatarImage src={`https://picsum.photos/seed/${user?.uid}/100/100`} alt="User Avatar" data-ai-hint="warrior avatar" />
                     <AvatarFallback>{profile?.username?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
                 <div>

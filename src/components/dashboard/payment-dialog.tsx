@@ -40,7 +40,7 @@ interface PaymentDialogProps {
 
 export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isProcessing }: PaymentDialogProps) {
     const { toast } = useToast();
-    const { profile } = useUser();
+    const { user, profile } = useUser();
     
     const handlePayment = async () => {
         if (!plan || !profile) return;
@@ -57,7 +57,7 @@ export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isPro
             currency: orderDetails.currency,
             name: "Level Up Fitness",
             description: `Upgrade to ${plan.name} Plan`,
-            image: "https://placehold.co/100x100.png", // Replace with your logo
+            image: `https://picsum.photos/seed/${user?.uid}/100/100`, // Replace with your logo
             // In a real app, you would generate an order_id on your server and pass it here.
             // For testing, a placeholder is often sufficient if not creating orders server-side.
             order_id: 'order_9A33XG5Acr', 
