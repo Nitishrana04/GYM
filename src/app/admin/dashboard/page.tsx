@@ -82,35 +82,44 @@ export default function AdminDashboardPage() {
 
   const fetchDashboardData = async () => {
       setIsLoading(true);
-      try {
-        const usersCollection = collection(db, 'users');
-        const usersQuery = query(usersCollection);
-        const usersSnapshot = await getDocs(usersQuery);
+
+      const usersCollection = collection(db, 'users');
+      const usersQuery = query(usersCollection);
+      
+      const requestsCollection = collection(db, 'redemptionRequests');
+      const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
+
+      const usersPromise = getDocs(usersQuery).then(usersSnapshot => {
         const usersList = usersSnapshot.docs
           .map(doc => ({ uid: doc.id, ...doc.data() } as User))
         setUsers(usersList);
-
-        const requestsCollection = collection(db, 'redemptionRequests');
-        const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
-        const requestsSnapshot = await getDocs(requestsQuery);
-        const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
-        setRedemptionRequests(requestsList);
-
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to fetch dashboard data.",
+      }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+          path: usersCollection.path,
+          operation: 'list',
         });
-      } finally {
-        setIsLoading(false);
-      }
+        errorEmitter.emit('permission-error', permissionError);
+      });
+
+      const requestsPromise = getDocs(requestsQuery).then(requestsSnapshot => {
+         const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
+        setRedemptionRequests(requestsList);
+      }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+          path: requestsCollection.path,
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+
+      await Promise.all([usersPromise, requestsPromise]);
+      
+      setIsLoading(false);
   };
 
   useEffect(() => {
     fetchDashboardData();
-  }, [toast]);
+  }, []);
   
   const handleOpenDialog = (user: User, dialog: 'notify' | 'generate') => {
     setSelectedUser(user);
