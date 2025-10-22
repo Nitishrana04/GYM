@@ -4,7 +4,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Loader2 } from "lucide-react";
-import { useUser } from "@/hooks/use-user.tsx";
+import { useUser } from "@/hooks/use-user";
 
 export function DashboardHeader() {
     const { profile, loading } = useUser();

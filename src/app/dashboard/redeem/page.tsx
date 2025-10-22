@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useUser } from "@/hooks/use-user.tsx";
+import { useUser } from "@/hooks/use-user";
 import { Coins, Gift, Gem, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";

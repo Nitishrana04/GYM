@@ -12,8 +12,8 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Gem, Loader2 } from 'lucide-react';
-import { useUser } from '@/hooks/use-user.tsx'; // Import the hook
-import type { UserProfile } from '@/hooks/use-user.tsx';
+import { useUser } from '@/hooks/use-user'; // Import the hook
+import type { UserProfile } from '@/hooks/use-user';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 

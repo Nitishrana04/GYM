@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useUser } from '@/hooks/use-user.tsx';
+import { useUser } from '@/hooks/use-user';
 import { RAZORPAY_KEY_ID } from '@/lib/config';
 
 declare global {

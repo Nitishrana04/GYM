@@ -9,7 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const GeneratePlanInputSchema = z.object({
   planType: z.enum(['workout', 'diet']),
@@ -68,5 +68,3 @@ const planGeneratorFlow = ai.defineFlow(
     return output!;
   }
 );
-
-    

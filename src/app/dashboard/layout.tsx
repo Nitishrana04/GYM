@@ -3,9 +3,9 @@
 
 import { SidebarProvider, Sidebar, SidebarContent, SidebarInset } from '@/components/ui/sidebar';
 import { DashboardNav } from '@/components/dashboard/dashboard-nav';
-import { UserProvider } from '@/hooks/use-user.tsx';
+import { UserProvider } from '@/hooks/use-user';
 import { Loader2 } from 'lucide-react';
-import { useUser } from '@/hooks/use-user.tsx';
+import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 

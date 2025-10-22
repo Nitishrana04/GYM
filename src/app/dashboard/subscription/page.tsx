@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Gem } from "lucide-react";
-import { useUser } from "@/hooks/use-user.tsx";
+import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import { PaymentDialog } from "@/components/dashboard/payment-dialog";
 import type { SubscriptionPlan } from "@/components/dashboard/payment-dialog";
