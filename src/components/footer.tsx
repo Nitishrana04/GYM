@@ -6,7 +6,7 @@ import Link from 'next/link';
 const footerLinks = [
   { href: '/terms', label: 'Terms & Conditions' },
   { href: '/privacy', label: 'Privacy Policy' },
-  { href: '/shipping', label: 'Shipping Policy' },
+  { href: '/shipping', label: 'Service Delivery' },
   { href: '/contact', label: 'Contact Us' },
   { href: '/refunds', label: 'Refunds' },
 ];
