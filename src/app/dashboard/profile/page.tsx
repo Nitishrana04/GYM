@@ -11,9 +11,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { db } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Gem, Loader2 } from 'lucide-react';
 import { useUser } from '@/hooks/use-user'; // Import the hook
 import type { UserProfile } from '@/hooks/use-user';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 
 export default function ProfilePage() {
@@ -63,6 +65,14 @@ export default function ProfilePage() {
             setIsSaving(false);
         }
     };
+    
+    const getSubscriptionBadgeVariant = (subscription: string) => {
+        switch (subscription) {
+            case 'gold': return 'gold';
+            case 'silver': return 'silver';
+            default: return 'outline';
+        }
+    }
 
     if (loading) {
         return (
@@ -90,6 +100,18 @@ export default function ProfilePage() {
                             <AvatarFallback>{profile?.username?.charAt(0) || 'U'}</AvatarFallback>
                         </Avatar>
                         <Button variant="outline">Change Avatar</Button>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Subscription Plan</Label>
+                        <div className="flex items-center gap-4">
+                             <Badge variant={getSubscriptionBadgeVariant(profile?.subscription || 'bronze')}>
+                                <Gem className="mr-2 h-4 w-4"/>
+                                {profile?.subscription ? profile.subscription.charAt(0).toUpperCase() + profile.subscription.slice(1) : 'Bronze'} Plan
+                            </Badge>
+                             <Button variant="link" asChild className="p-0 h-auto">
+                                <Link href="/dashboard/subscription">Upgrade Plan</Link>
+                            </Button>
+                        </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">

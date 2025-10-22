@@ -22,6 +22,7 @@ export type UserProfile = {
     points: number;
     streak: number;
     goal: string;
+    subscription: 'bronze' | 'silver' | 'gold';
     lastCompletedQuest?: Timestamp;
     lastLoggedDiet?: Timestamp;
 };
@@ -68,7 +69,12 @@ export function useUser() {
             const userDocRef = doc(db, 'users', firebaseUser.uid);
             const userDoc = await getDoc(userDocRef);
             if (userDoc.exists()) {
-                setProfile(userDoc.data() as UserProfile);
+                const userData = userDoc.data() as UserProfile;
+                 // Ensure subscription field exists for older users
+                if (!userData.subscription) {
+                    userData.subscription = 'bronze';
+                }
+                setProfile(userData);
             } else {
                 console.log("User document not found in Firestore.");
                 setProfile(null);
@@ -167,6 +173,9 @@ export function useUser() {
     const redeemPoints = async (pointsToRedeem: number, upiId: string) => {
         if (!user || !profile) {
             throw new Error("User not authenticated or profile not loaded.");
+        }
+        if (profile.subscription !== 'gold') {
+            throw new Error("Point redemption is only available for Gold Plan members.");
         }
         if (profile.points < pointsToRedeem) {
             throw new Error("Insufficient points.");

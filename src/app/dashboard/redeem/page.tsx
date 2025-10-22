@@ -4,13 +4,13 @@
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
-import { Coins, Gift, Loader2, ShieldAlert } from "lucide-react";
-import Image from "next/image";
+import { Coins, Gift, Gem, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Link from 'next/link';
 
 const MINIMUM_REDEEM_POINTS = 5000;
 const CONVERSION_RATE = 100; // 100 points = 1 Rupee
@@ -23,7 +23,8 @@ export default function RedeemPage() {
     const [upiId, setUpiId] = useState('');
 
     const userPoints = profile?.points ?? 0;
-    const canRedeem = userPoints >= MINIMUM_REDEEM_POINTS;
+    const isGoldMember = profile?.subscription === 'gold';
+    const canRedeem = userPoints >= MINIMUM_REDEEM_POINTS && isGoldMember;
     const rupeesEquivalent = (userPoints / CONVERSION_RATE).toFixed(2);
     
     const redeemAmountInRupees = useMemo(() => {
@@ -32,6 +33,15 @@ export default function RedeemPage() {
     }, [redeemAmount]);
 
     const handleRedeem = async () => {
+        if (!isGoldMember) {
+             toast({
+                variant: 'destructive',
+                title: 'Upgrade Required',
+                description: 'Point redemption is only available for Gold Plan members.'
+            });
+            return;
+        }
+
         const amount = parseInt(redeemAmount);
         if (!upiId.trim() || !amount || amount <= 0) {
             toast({
@@ -98,7 +108,7 @@ export default function RedeemPage() {
             <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-4xl font-bold tracking-tighter text-accent">Redeem Points</h1>
-                    <p className="text-muted-foreground mt-2">Spend your points on exclusive rewards.</p>
+                    <p className="text-muted-foreground mt-2">Convert your hard-earned points into cash.</p>
                 </div>
                  <div className="flex items-center gap-2 p-3 bg-card border rounded-lg text-lg">
                     <Coins className="h-6 w-6 text-yellow-400" />
@@ -109,8 +119,11 @@ export default function RedeemPage() {
 
             <Card className="max-w-2xl mx-auto">
                 <CardHeader>
-                    <CardTitle>Redeem for Cash</CardTitle>
-                    <CardDescription>Convert your points to real money via UPI transfer. Requests are reviewed by an admin.</CardDescription>
+                    <CardTitle className="flex items-center gap-2">
+                        {!isGoldMember && <Lock className="text-yellow-400" />}
+                        Redeem for Cash
+                    </CardTitle>
+                    <CardDescription>Convert your points to real money via UPI transfer. This feature is exclusive to Gold members.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="p-4 rounded-lg bg-muted text-center">
@@ -118,8 +131,21 @@ export default function RedeemPage() {
                         <p className="text-2xl font-bold">{CONVERSION_RATE.toLocaleString()} Points = ₹1</p>
                          <p className="text-lg text-green-400 font-semibold mt-2">Your balance is worth: ₹{rupeesEquivalent}</p>
                     </div>
+                    
+                    {!isGoldMember && (
+                         <Alert variant="destructive" className="border-yellow-400/50 text-yellow-400 [&>svg]:text-yellow-400">
+                            <Gem className="h-4 w-4" />
+                            <AlertTitle>Gold Plan Required</AlertTitle>
+                            <AlertDescription>
+                                You must be a Gold Plan member to redeem points. Upgrade your plan to unlock this feature and start earning cash from your points.
+                                <Button variant="link" asChild className="p-0 h-auto ml-1 text-yellow-400">
+                                    <Link href="/dashboard/subscription">Upgrade Now</Link>
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
+                    )}
 
-                    {!canRedeem && (
+                    {!canRedeem && isGoldMember && (
                          <Alert variant="destructive">
                             <ShieldAlert className="h-4 w-4" />
                             <AlertTitle>Not Eligible for Redemption</AlertTitle>
@@ -137,7 +163,7 @@ export default function RedeemPage() {
                                 placeholder="yourname@bank"
                                 value={upiId}
                                 onChange={(e) => setUpiId(e.target.value)}
-                                disabled={!canRedeem || isRedeeming}
+                                disabled={!isGoldMember || isRedeeming}
                             />
                         </div>
                         <div className="space-y-2">
@@ -148,7 +174,7 @@ export default function RedeemPage() {
                                 placeholder={`e.g., ${MINIMUM_REDEEM_POINTS}`}
                                 value={redeemAmount}
                                 onChange={(e) => setRedeemAmount(e.target.value)}
-                                disabled={!canRedeem || isRedeeming}
+                                disabled={!isGoldMember || isRedeeming}
                             />
                             {redeemAmountInRupees > 0 && (
                                  <p className="text-sm text-muted-foreground text-right">You will get: <span className="font-bold text-green-400">₹{redeemAmountInRupees.toLocaleString()}</span></p>

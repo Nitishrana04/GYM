@@ -5,9 +5,12 @@ import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Bot, Send, Loader2 } from "lucide-react";
+import { Bot, Send, Loader2, Gem, Lock } from "lucide-react";
 import { ScrollArea } from '../ui/scroll-area';
 import { chat } from '@/ai/flows/coach';
+import { useUser } from '@/hooks/use-user';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import Link from 'next/link';
 
 type Message = {
     sender: 'user' | 'ai';
@@ -15,15 +18,18 @@ type Message = {
 }
 
 export function AiCoach() {
+    const { profile } = useUser();
     const [messages, setMessages] = useState<Message[]>([
         { sender: 'ai', text: "Hello, Hunter! How can I help you train today?" }
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    
+    const isGoldMember = profile?.subscription === 'gold';
 
     const handleSend = async () => {
-        if (!input.trim() || isLoading) return;
+        if (!input.trim() || isLoading || !isGoldMember) return;
 
         const userMessage: Message = { sender: 'user', text: input };
         const newMessages = [...messages, userMessage];
@@ -58,8 +64,11 @@ export function AiCoach() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Bot /> AI Coach</CardTitle>
-                <CardDescription>Ask for quick fitness or diet advice.</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                     {!isGoldMember && <Lock className="text-yellow-400" />}
+                    <Bot /> AI Coach
+                </CardTitle>
+                <CardDescription>Get unlimited fitness and diet advice. (Gold Plan Exclusive)</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col h-[400px]">
                 <ScrollArea className="flex-1 mb-4 pr-4" ref={scrollAreaRef}>
@@ -82,16 +91,30 @@ export function AiCoach() {
                         )}
                     </div>
                 </ScrollArea>
-                <div className="flex gap-2">
-                    <Input 
-                        placeholder="e.g., High-protein snack?" 
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                        disabled={isLoading}
-                    />
-                    <Button onClick={handleSend} disabled={isLoading}><Send size={16}/></Button>
-                </div>
+
+                {!isGoldMember ? (
+                     <Alert variant="destructive" className="border-yellow-400/50 text-yellow-400 [&>svg]:text-yellow-400 mt-4">
+                        <Gem className="h-4 w-4" />
+                        <AlertTitle>Upgrade to Gold</AlertTitle>
+                        <AlertDescription>
+                            Unlimited access to the AI Coach is a Gold Plan feature.
+                            <Button variant="link" asChild className="p-0 h-auto ml-1 text-yellow-400">
+                                <Link href="/dashboard/subscription">Upgrade Now</Link>
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                ) : (
+                    <div className="flex gap-2">
+                        <Input 
+                            placeholder="e.g., High-protein snack?" 
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                            disabled={isLoading || !isGoldMember}
+                        />
+                        <Button onClick={handleSend} disabled={isLoading || !isGoldMember}><Send size={16}/></Button>
+                    </div>
+                )}
             </CardContent>
         </Card>
     );

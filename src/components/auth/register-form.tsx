@@ -53,6 +53,7 @@ export function RegisterForm() {
         goal: "Not Set",
         createdAt: new Date(),
         role: "user", // Assign default role
+        subscription: "bronze", // Assign default bronze subscription
       });
       
       toast({
