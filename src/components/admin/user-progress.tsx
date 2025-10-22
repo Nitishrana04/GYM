@@ -20,7 +20,6 @@ interface UserProgressProps {
 
 export function UserProgress({ user, workout, diet, redemptions }: UserProgressProps) {
 
-  const latestWorkout = workout.length > 0 ? workout[0] : null;
   const latestDiet = diet.length > 0 ? diet[0] : null;
 
   const getRelativeTime = (timestamp?: Timestamp) => {
@@ -187,10 +186,13 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
 }
 
 function MealLogCard({ title, entry }: { title: string, entry: string }) {
+    if (!entry) return null;
     return (
         <div className="p-3 bg-muted/50 rounded-lg">
             <h4 className="font-semibold mb-1 text-sm">{title}</h4>
-            <p className="text-sm text-muted-foreground">{entry || "Not logged."}</p>
+            <p className="text-sm text-muted-foreground">{entry}</p>
         </div>
     )
 }
+
+    

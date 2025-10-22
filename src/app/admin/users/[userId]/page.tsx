@@ -2,9 +2,9 @@
 'use client';
 
 import { UserProgress } from "@/components/admin/user-progress";
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, query, orderBy, limit, getDocs, Timestamp, documentId } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 
@@ -44,7 +44,7 @@ export type RedemptionLog = {
 
 
 export default function UserProgressPage({ params }: { params: { userId: string } }) {
-  const { userId } = use(params);
+  const { userId } = params;
   const [user, setUser] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
@@ -79,15 +79,13 @@ export default function UserProgressPage({ params }: { params: { userId: string 
         }
 
         // Fetch workout history
-        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`));
+        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`), orderBy("completedAt", "desc"));
         const workoutSnapshot = await getDocs(workoutQuery);
         const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
-        // Sort client-side to avoid index issues
-        workouts.sort((a, b) => b.completedAt.toDate().getTime() - a.completedAt.toDate().getTime());
         setWorkoutHistory(workouts);
         
         // Fetch latest diet log
-        const dietQuery = query(collection(db, `users/${userId}/dietHistory`), orderBy(documentId(), 'desc'), limit(1));
+        const dietQuery = query(collection(db, `users/${userId}/dietHistory`), orderBy("loggedAt", "desc"));
         const dietSnapshot = await getDocs(dietQuery);
         const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
         setDietHistory(diets);
@@ -129,3 +127,5 @@ export default function UserProgressPage({ params }: { params: { userId: string 
 
   return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} redemptions={redemptionHistory} />;
 }
+
+    

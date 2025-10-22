@@ -108,7 +108,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [toast]);
   
   const handleOpenDialog = (user: User, dialog: 'notify' | 'generate') => {
     setSelectedUser(user);
@@ -493,3 +493,5 @@ export default function AdminDashboardPage() {
     </>
   );
 }
+
+    
