@@ -27,7 +27,7 @@ type Exercise = {
 type DietLog = {
     morning: string;
     lunch: string;
-dinner: string;
+    dinner: string;
     snacks: string;
 };
 

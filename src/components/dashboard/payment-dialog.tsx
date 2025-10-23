@@ -60,7 +60,7 @@ export function PaymentDialog({ isOpen, setIsOpen, plan, onPaymentSuccess, isPro
             image: `https://picsum.photos/seed/${user?.uid}/100/100`, // Replace with your logo
             // In a real app, you would generate an order_id on your server and pass it here.
             // For testing, a placeholder is often sufficient if not creating orders server-side.
-            order_id: 'order_9A33XG5Acr', 
+            order_id: `order_${Math.random().toString(36).substring(2, 15)}`, 
             handler: function (response: any) {
                 // This function is called on a successful payment.
                 // In a production app, you should verify the payment signature on your server.

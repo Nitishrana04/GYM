@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast";
 
 
 export type UserProfile = {
@@ -51,6 +52,7 @@ export default function UserProgressPage({ params }: { params: { userId: string 
   const [dietHistory, setDietHistory] = useState<DietLog[]>([]);
   const [redemptionHistory, setRedemptionHistory] = useState<RedemptionLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -58,7 +60,6 @@ export default function UserProgressPage({ params }: { params: { userId: string 
       setLoading(true);
 
       try {
-        // Fetch user profile
         const userDocRef = doc(db, 'users', userId);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
@@ -73,41 +74,62 @@ export default function UserProgressPage({ params }: { params: { userId: string 
             lastCompletedQuest: userData.lastCompletedQuest,
             lastLoggedDiet: userData.lastLoggedDiet,
             role: userData.role,
-            status: 'Active', // Assume active for now
+            status: 'Active',
             subscription: userData.subscription || 'bronze',
           });
         } else {
-            throw new Error("User not found");
+          throw new Error("User not found");
         }
 
-        // Fetch workout history
         const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`), orderBy("completedAt", "desc"));
-        const workoutSnapshot = await getDocs(workoutQuery);
-        const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
-        setWorkoutHistory(workouts);
-        
-        // Fetch latest diet log
         const dietQuery = query(collection(db, `users/${userId}/dietHistory`), orderBy("loggedAt", "desc"));
-        const dietSnapshot = await getDocs(dietQuery);
-        const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
-        setDietHistory(diets);
-
-        // Fetch redemption history
         const redemptionQuery = query(collection(db, `users/${userId}/redemptions`), orderBy("redeemedAt", "desc"));
-        const redemptionSnapshot = await getDocs(redemptionQuery);
-        const redemptions = redemptionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionLog));
-        setRedemptionHistory(redemptions);
 
+        // Using Promise.allSettled to avoid failing all if one fails
+        const results = await Promise.allSettled([
+          getDocs(workoutQuery),
+          getDocs(dietQuery),
+          getDocs(redemptionQuery),
+        ]);
+        
+        if (results[0].status === 'fulfilled') {
+            const workoutSnapshot = results[0].value;
+            const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
+            setWorkoutHistory(workouts);
+        } else {
+            console.error("Error fetching workout history:", results[0].reason);
+        }
+
+        if (results[1].status === 'fulfilled') {
+            const dietSnapshot = results[1].value;
+            const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
+            setDietHistory(diets);
+        } else {
+            console.error("Error fetching diet history:", results[1].reason);
+        }
+        
+        if (results[2].status === 'fulfilled') {
+            const redemptionSnapshot = results[2].value;
+            const redemptions = redemptionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionLog));
+            setRedemptionHistory(redemptions);
+        } else {
+             console.error("Error fetching redemption history:", results[2].reason);
+        }
 
       } catch (error) {
         console.error("Error fetching user progress data:", error);
+        toast({
+            variant: "destructive",
+            title: "Failed to load user data",
+            description: "Could not fetch some user details. Check permissions."
+        })
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [userId]);
+  }, [userId, toast]);
 
 
   if (loading) {
@@ -129,5 +151,3 @@ export default function UserProgressPage({ params }: { params: { userId: string 
 
   return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} redemptions={redemptionHistory} />;
 }
-
-    

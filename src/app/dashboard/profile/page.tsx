@@ -69,7 +69,7 @@ export default function ProfilePage() {
         switch (subscription) {
             case 'gold': return {className: "bg-yellow-400/20 text-yellow-300 border-yellow-400/50"};
             case 'silver': return {className: "bg-slate-400/20 text-slate-300 border-slate-400/50"};
-            default: return {variant: 'outline'};
+            default: return {variant: 'outline' as const};
         }
     }
 

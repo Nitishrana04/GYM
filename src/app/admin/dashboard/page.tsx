@@ -83,8 +83,8 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
 
   const fetchDashboardData = async () => {
-      setIsLoading(true);
-
+    setIsLoading(true);
+    try {
       const usersCollection = collection(db, 'users');
       const usersQuery = query(usersCollection);
       
@@ -101,6 +101,7 @@ export default function AdminDashboardPage() {
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
+        setUsers([]); // Clear users on error
       });
 
       const requestsPromise = getDocs(requestsQuery).then(requestsSnapshot => {
@@ -112,11 +113,21 @@ export default function AdminDashboardPage() {
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
+        setRedemptionRequests([]); // Clear requests on error
       });
 
       await Promise.all([usersPromise, requestsPromise]);
       
-      setIsLoading(false);
+    } catch(error) {
+        console.error("Error fetching dashboard data:", error);
+        toast({
+            variant: "destructive",
+            title: "Failed to load dashboard",
+            description: "Could not fetch required data. Please check console for errors."
+        })
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -521,5 +532,3 @@ export default function AdminDashboardPage() {
     </>
   );
 }
-
-    

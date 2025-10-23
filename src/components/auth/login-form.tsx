@@ -44,14 +44,7 @@ export function LoginForm() {
         const userDocRef = doc(db, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
 
-        let userRole = 'user';
-
-        if (userDoc.exists()) {
-            const userData = userDoc.data();
-            userRole = userData.role || 'user';
-        } 
-        
-        if (userRole === 'admin') {
+        if (userDoc.exists() && userDoc.data()?.role === 'admin') {
             router.push('/admin/dashboard');
         } else {
             router.push('/dashboard');

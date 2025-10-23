@@ -130,6 +130,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                         setProfile(null);
                     }
                     setLoading(false);
+                }, (error) => {
+                    console.error("Error listening to profile changes:", error);
+                    setLoading(false);
                 });
 
                 // Subscribe to today's plan
@@ -141,6 +144,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     } else {
                         setPlan(null);
                     }
+                }, (error) => {
+                     console.error("Error listening to plan changes:", error);
                 });
                 
                 return () => {
