@@ -58,6 +58,7 @@ type User = {
   role: 'user' | 'admin' | 'gym-owner';
   streak: number;
   subscription: 'bronze' | 'silver' | 'gold';
+  gymId?: string;
 };
 
 type Gym = {
@@ -109,7 +110,7 @@ export default function AdminDashboardPage() {
       // Process gyms and enrich with owner name and member count
       const gymsList = gymsSnapshot.docs.map(doc => {
           const gymData = doc.data();
-          const members = usersList.filter(u => u.gymId === doc.id);
+          const members = usersList.filter(u => u.gymId === doc.id && u.role !== 'gym-owner');
           return {
               id: doc.id,
               name: gymData.name,
