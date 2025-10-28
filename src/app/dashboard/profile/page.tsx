@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export default function ProfilePage() {
     const { user, profile: initialProfile, loading, getClassFromLevel } = useUser(); // Use the hook
-    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
     const [userClass, setUserClass] = useState('N/A');
