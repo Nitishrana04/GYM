@@ -49,12 +49,16 @@ export function LoginForm() {
             if (userData?.role === 'admin') {
                 router.push('/admin/dashboard');
             } else if (userData?.role === 'gym-owner') {
-                router.push('/gym-owner/dashboard');
+                const gymQuery = await getDoc(doc(db, `gyms/${user.uid}`));
+                if (gymQuery.exists()) {
+                    router.push('/gym-owner/dashboard');
+                } else {
+                    router.push('/gym-owner/create-gym');
+                }
             } else {
                 router.push('/dashboard');
             }
         } else {
-            // Fallback for users authenticated but without a profile document
             console.warn("User authenticated but no profile found. Redirecting to default dashboard.");
             router.push('/dashboard');
         }

@@ -1,0 +1,56 @@
+
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Users, Dumbbell, LogOut } from 'lucide-react';
+import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
+import { useUser } from '@/hooks/use-user.tsx';
+
+const navItems = [
+  { href: '/gym-owner/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/gym-owner/members', label: 'Members', icon: Users },
+];
+
+export function GymNav() {
+  const pathname = usePathname();
+  const { gym } = useUser();
+
+  return (
+    <>
+      <SidebarHeader className="border-b">
+        <div className="flex flex-col items-start gap-2 p-2">
+            <div className="flex items-center gap-2">
+                <Dumbbell className="h-8 w-8 text-accent drop-shadow-[0_0_4px_hsl(var(--accent))]" />
+                <span className="font-bold text-lg">Gym Owner</span>
+            </div>
+            <span className="text-sm text-muted-foreground px-2">{gym?.name}</span>
+        </div>
+      </SidebarHeader>
+      <SidebarMenu className="flex-1 p-4">
+        {navItems.map((item) => (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{children: item.label, side: "right"}}>
+              <Link href={item.href}>
+                <item.icon />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+      <SidebarFooter className="border-t p-2">
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip={{children: "Logout", side: "right"}}>
+                    <Link href="/login">
+                        <LogOut />
+                        <span>Logout</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </>
+  );
+}

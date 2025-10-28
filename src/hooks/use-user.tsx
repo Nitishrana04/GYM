@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc, onSnapshot, Unsubscribe, query, where, getDocs } from 'firebase/firestore';
 
 // Types
 export type Plan = {
@@ -31,7 +31,15 @@ export type UserProfile = {
     subscription: 'bronze' | 'silver' | 'gold';
     lastCompletedQuest?: Timestamp;
     lastLoggedDiet?: Timestamp;
+    role: 'user' | 'admin' | 'gym-owner';
+    gymId?: string | null;
 };
+
+export type GymProfile = {
+    id: string;
+    name: string;
+    ownerId: string;
+}
 
 type DietLog = {
     morning: string;
@@ -43,6 +51,7 @@ type DietLog = {
 export type UserContextType = {
     user: FirebaseUser | null;
     profile: UserProfile | null;
+    gym: GymProfile | null;
     plan: Plan | null;
     loading: boolean;
     updateProgress: (pointsEarned: number, exercises: WorkoutExercise[]) => Promise<void>;
@@ -93,6 +102,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<FirebaseUser | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [plan, setPlan] = useState<Plan | null>(null);
+    const [gym, setGym] = useState<GymProfile | null>(null);
     const [loading, setLoading] = useState(true);
 
     const refetch = useCallback(async (firebaseUser: FirebaseUser) => {
@@ -105,6 +115,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     userData.subscription = 'bronze';
                 }
                 setProfile(userData);
+
+                if (userData.gymId) {
+                     const gymDocRef = doc(db, 'gyms', userData.gymId);
+                     const gymDoc = await getDoc(gymDocRef);
+                     if(gymDoc.exists()){
+                         setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile);
+                     }
+                } else if (userData.role === 'gym-owner') {
+                    const gymDocRef = doc(db, 'gyms', firebaseUser.uid);
+                     const gymDoc = await getDoc(gymDocRef);
+                     if(gymDoc.exists()){
+                         setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile);
+                     }
+                }
+
             }
         } catch (error) {
             console.error("Error refetching user profile:", error);
@@ -133,6 +158,23 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                             userData.subscription = 'bronze';
                         }
                         setProfile(userData);
+
+                        if(userData.gymId) {
+                             const gymDocRef = doc(db, 'gyms', userData.gymId);
+                             getDoc(gymDocRef).then(gymDoc => {
+                                 if(gymDoc.exists()) setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile)
+                                 else setGym(null);
+                             })
+                        } else if(userData.role === 'gym-owner') {
+                            const gymDocRef = doc(db, 'gyms', firebaseUser.uid);
+                            getDoc(gymDocRef).then(gymDoc => {
+                                if(gymDoc.exists()) setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile)
+                                else setGym(null);
+                            });
+                        } else {
+                            setGym(null);
+                        }
+
                     } else {
                         setProfile(null);
                     }
@@ -161,6 +203,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 setUser(null);
                 setProfile(null);
                 setPlan(null);
+                setGym(null);
                 setLoading(false);
             }
         });
@@ -265,6 +308,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const value = {
         user,
         profile,
+        gym,
         plan,
         loading,
         updateProgress,
