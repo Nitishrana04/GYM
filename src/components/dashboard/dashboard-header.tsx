@@ -3,11 +3,11 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Coins, Loader2 } from "lucide-react";
+import { Coins, Loader2, Building } from "lucide-react";
 import { useUser } from "@/hooks/use-user.tsx";
 
 export function DashboardHeader() {
-    const { user, profile, loading } = useUser();
+    const { user, profile, gym, loading } = useUser();
 
     if (loading) {
         return (
@@ -39,7 +39,12 @@ export function DashboardHeader() {
                 </Avatar>
                 <div>
                     <h1 className="text-2xl font-bold tracking-tighter">Welcome, {profile?.username || 'Hunter'}!</h1>
-                    <div className="text-muted-foreground">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">{profile?.goal || 'Not Set'}</Badge></div>
+                    <div className="text-muted-foreground mt-1">Your goal: <Badge variant="outline" className="ml-1 border-accent text-accent">{profile?.goal || 'Not Set'}</Badge></div>
+                    {gym && (
+                        <div className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+                            <Building size={14} /> Member of: <span className="font-semibold text-foreground">{gym.name}</span>
+                        </div>
+                    )}
                 </div>
             </div>
             <div className="flex items-center gap-2 p-3 bg-card border rounded-lg">
