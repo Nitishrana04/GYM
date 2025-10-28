@@ -49,8 +49,14 @@ export function LoginForm() {
             if (userData?.role === 'admin') {
                 router.push('/admin/dashboard');
             } else if (userData?.role === 'gym-owner') {
-                // Gym is created on registration now, so just go to dashboard
-                router.push('/gym-owner/dashboard');
+                const gymDocRef = doc(db, 'gyms', user.uid);
+                const gymDoc = await getDoc(gymDocRef);
+                if (gymDoc.exists()) {
+                    router.push('/gym-owner/dashboard');
+                } else {
+                    // This can happen if gym creation failed during registration
+                    router.push('/gym-owner/create-gym');
+                }
             } else {
                 router.push('/dashboard');
             }
