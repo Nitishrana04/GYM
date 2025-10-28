@@ -14,9 +14,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, Settings } from 'lucide-react';
+import { Loader2, Settings, User, Mail } from 'lucide-react';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   gymName: z.string().min(3, 'Gym name must be at least 3 characters.'),
@@ -26,7 +27,7 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 export default function GymProfilePage() {
-  const { user, gym, loading: userLoading } = useUser();
+  const { user, profile, gym, loading: userLoading } = useUser();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -67,6 +68,7 @@ export default function GymProfilePage() {
           title: 'Success!',
           description: 'Your gym profile has been updated.',
         });
+        form.reset(data); // Resets the dirty state
       })
       .catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
@@ -92,8 +94,8 @@ export default function GymProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Gym Details</CardTitle>
-          <CardDescription>Update your gym's name and address here. These details will be visible to users.</CardDescription>
+          <CardTitle>Gym Information</CardTitle>
+          <CardDescription>Update your gym's details. Owner information is fixed.</CardDescription>
         </CardHeader>
         <CardContent>
           {userLoading ? (
@@ -101,39 +103,66 @@ export default function GymProfilePage() {
               <Loader2 className="animate-spin h-8 w-8" />
             </div>
           ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="gymName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Gym Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Your Gym's Name" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Gym Address</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} placeholder="123 Fitness Lane, Muscle City" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" disabled={isSaving || !hasChanges}>
-                  {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                </Button>
-              </form>
-            </Form>
+            <div className="space-y-6">
+                <div className="space-y-4">
+                    <h3 className="text-lg font-medium">Owner Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Owner Name</Label>
+                            <div className="flex h-10 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                               <User className="mr-2 h-4 w-4 text-muted-foreground" />
+                               {profile?.username}
+                            </div>
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Owner Email</Label>
+                             <div className="flex h-10 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                               <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
+                               {profile?.email}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <Separator />
+
+                <div>
+                    <h3 className="text-lg font-medium">Editable Details</h3>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mt-4">
+                        <FormField
+                          control={form.control}
+                          name="gymName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Gym Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="Your Gym's Name" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="address"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Gym Address</FormLabel>
+                              <FormControl>
+                                <Textarea {...field} placeholder="123 Fitness Lane, Muscle City" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button type="submit" disabled={isSaving || !hasChanges}>
+                          {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
+                        </Button>
+                      </form>
+                    </Form>
+                </div>
+            </div>
           )}
         </CardContent>
       </Card>
