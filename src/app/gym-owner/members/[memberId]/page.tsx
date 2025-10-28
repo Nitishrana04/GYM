@@ -17,7 +17,7 @@ import { ArrowLeft } from "lucide-react";
 
 
 export default function MemberProgressPage({ params }: { params: { memberId: string } }) {
-  const { memberId } = params;
+  const memberId = params.memberId;
   const { user: gymOwner, profile: gymOwnerProfile } = useUser();
   const [member, setMember] = useState<UserProfile | null>(null);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutLog[]>([]);

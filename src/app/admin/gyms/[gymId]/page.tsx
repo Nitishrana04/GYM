@@ -32,7 +32,7 @@ type GymProfile = {
 };
 
 export default function GymDetailsPage({ params }: { params: { gymId: string } }) {
-  const { gymId } = params;
+  const gymId = params.gymId;
   const [gym, setGym] = useState<GymProfile | null>(null);
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -191,5 +191,3 @@ export default function GymDetailsPage({ params }: { params: { gymId: string } }
     </div>
   );
 }
-
-    
