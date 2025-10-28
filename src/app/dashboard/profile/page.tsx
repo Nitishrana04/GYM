@@ -15,6 +15,7 @@ import { useUser } from '@/hooks/use-user.tsx'; // Import the hook
 import type { UserProfile } from '@/hooks/use-user.tsx';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 export default function ProfilePage() {
@@ -23,6 +24,8 @@ export default function ProfilePage() {
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
     const [userClass, setUserClass] = useState('N/A');
+
+    const goalIsSet = initialProfile?.goal && initialProfile.goal !== 'Not Set';
 
     useEffect(() => {
         if (initialProfile) {
@@ -38,15 +41,25 @@ export default function ProfilePage() {
         }
     };
 
+    const handleGoalChange = (value: string) => {
+        if (profile) {
+            setProfile({ ...profile, goal: value });
+        }
+    }
+
     const handleSaveChanges = async () => {
         if (!user || !profile) return;
         setIsSaving(true);
         try {
             const userDocRef = doc(db, 'users', user.uid);
-            const dataToSave = {
+            const dataToSave: { username: string; goal?: string } = {
                 username: profile.username,
-                goal: profile.goal,
             };
+
+            if (!goalIsSet && profile.goal && profile.goal !== 'Not Set') {
+                dataToSave.goal = profile.goal;
+            }
+
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({
                 title: 'Success!',
@@ -80,6 +93,9 @@ export default function ProfilePage() {
         );
     }
     
+    // Check if there are changes to be saved
+    const canSaveChanges = initialProfile?.username !== profile?.username || (!goalIsSet && profile?.goal !== 'Not Set' && profile?.goal !== initialProfile?.goal);
+
     return (
         <div className="space-y-8">
             <header>
@@ -133,11 +149,30 @@ export default function ProfilePage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="goal">Fitness Goal</Label>
-                        <Input id="goal" value={profile?.goal || ''} onChange={handleProfileChange} />
+                        {goalIsSet ? (
+                            <Input id="goal" value={profile?.goal} disabled />
+                        ) : (
+                            <Select onValueChange={handleGoalChange} value={profile?.goal === 'Not Set' ? '' : profile?.goal}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select your primary goal..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Build Muscle">Build Muscle</SelectItem>
+                                    <SelectItem value="Lose Weight">Lose Weight</SelectItem>
+                                    <SelectItem value="Improve Endurance">Improve Endurance</SelectItem>
+                                    <SelectItem value="Increase Strength">Increase Strength</SelectItem>
+                                    <SelectItem value="General Fitness">General Fitness</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )}
+                        {goalIsSet && <p className="text-xs text-muted-foreground">Your fitness goal is locked. It cannot be changed.</p>}
                     </div>
-                    <Button className="bg-accent hover:bg-accent/90" onClick={handleSaveChanges} disabled={isSaving}>
-                        {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                    </Button>
+
+                    {canSaveChanges && (
+                        <Button className="bg-accent hover:bg-accent/90" onClick={handleSaveChanges} disabled={isSaving}>
+                            {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
+                        </Button>
+                    )}
                 </CardContent>
             </Card>
         </div>
