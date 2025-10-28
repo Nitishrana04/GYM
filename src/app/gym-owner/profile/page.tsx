@@ -18,6 +18,7 @@ import { Loader2, Settings, User, Mail } from 'lucide-react';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
 import { Separator } from '@/components/ui/separator';
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   gymName: z.string().min(3, 'Gym name must be at least 3 characters.'),
