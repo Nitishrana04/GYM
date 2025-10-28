@@ -84,10 +84,20 @@ export function GymOwnerRegisterForm() {
     } catch (error: any) {
       console.error("Registration error:", error);
       let errorMessage = "An unknown error occurred during registration.";
-      if (error.code === 'auth/email-already-in-use') {
-        errorMessage = "This email address is already in use.";
-      } else if (error.code === 'auth/weak-password') {
-        errorMessage = "The password is too weak.";
+      if (error.code) {
+        switch (error.code) {
+            case 'auth/email-already-in-use':
+                errorMessage = "This email address is already in use.";
+                break;
+            case 'auth/weak-password':
+                errorMessage = "The password is too weak. It must be at least 8 characters.";
+                break;
+            case 'permission-denied':
+                errorMessage = "You don't have permission to perform this action. Check Firestore rules."
+                break;
+            default:
+                 errorMessage = `An unexpected error occurred: ${error.message}`;
+        }
       }
       toast({
           variant: "destructive",
