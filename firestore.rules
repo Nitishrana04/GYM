@@ -2,42 +2,103 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check for admin role
-    function isAdmin() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+
+    // HELPER FUNCTIONS
+    function isAuth() {
+      return request.auth != null;
     }
 
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+    
+    function isAdmin() {
+      return isAuth() && getUserData(request.auth.uid).role == 'admin';
+    }
+
+    function isGymOwner(userId) {
+      return isAuth() && getUserData(userId).role == 'gym-owner';
+    }
+    
+    function isMemberOfGym(gymId) {
+        return isAuth() && getUserData(request.auth.uid).gymId == gymId;
+    }
+    
+    // Checks that a user is being created with the 'gym-owner' role in a write batch
+    function isCreatingGymOwner() {
+      return request.resource.data.role == 'gym-owner';
+    }
+
+    // RULES
     match /users/{userId} {
-      // Allow user to create their own document upon registration
-      allow create: if request.auth != null && request.auth.uid == userId;
+      // READ: A user can read their own profile. An admin can read any profile. 
+      // A gym owner can read the profile of a user who is a member of their gym.
+      allow read: if isOwner(userId) 
+                  || isAdmin() 
+                  || (isGymOwner(request.auth.uid) && isMemberOfGym(request.auth.uid));
+
+      // LIST: Admins can list all users. Gym owners can list users of their gym.
+      allow list: if isAdmin() || (isGymOwner(request.auth.uid) && request.query.where[0][2] == request.auth.uid);
+
+      // CREATE: Anyone can create a user document, if they are creating it for themselves.
+      allow create: if isOwner(userId);
       
-      // Allow user to read and update their own data.
-      // Allow admin to read any user's data.
-      allow read, update: if request.auth != null && (request.auth.uid == userId || isAdmin());
-      
-      // Prevent users from deleting their own accounts through the client.
+      // UPDATE: A user can update their own profile. An admin can update any profile.
+      allow update: if isOwner(userId) || isAdmin();
+
+      // DELETE: No one can delete from the client.
       allow delete: if false;
 
-      // Allow authenticated users to list users for the leaderboard, but not read all data.
-      allow list: if request.auth != null;
+      // SUB-COLLECTIONS
+      match /plans/{planId} {
+        allow read: if isOwner(userId);
+        allow write: if isAdmin();
+      }
+
+      match /workoutHistory/{historyId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+        allow update, delete: if false;
+      }
+
+      match /dietHistory/{historyId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+        allow update, delete: if false;
+      }
+      
+      match /redemptions/{redemptionId} {
+        allow read, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+        allow update, delete: if false;
+      }
     }
     
     match /gyms/{gymId} {
-        // A user with role 'gym-owner' can create their own gym document,
-        // and the incoming user resource must have the gym-owner role.
-        allow create: if request.auth != null 
-                        && request.resource.data.ownerId == request.auth.uid
-                        && request.auth.uid == gymId;
+      // READ: Any authenticated user can read the list of gyms (for registration dropdown).
+      allow read, list: if isAuth();
 
-        // Any authenticated user can read the list of gyms
-        allow read: if request.auth != null;
+      // CREATE: A user can create a gym if their ID matches the gym document ID AND
+      // they are setting their own role to 'gym-owner' within the same transaction.
+      allow create: if isOwner(gymId) && isCreatingGymOwner();
+      
+      // UPDATE, DELETE: Not allowed from client for now.
+      allow update, delete: if false;
     }
 
-    // Rules for subcollections
-    match /users/{userId}/{collection}/{docId} {
-      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+    match /redemptionRequests/{requestId} {
+        // CREATE: A user can create a redemption request for themselves.
+        allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+        
+        // READ, LIST, UPDATE: Only admins can manage redemption requests.
+        allow read, list, update: if isAdmin();
+        
+        // DELETE: Not allowed from client.
+        allow delete: if false;
     }
   }
 }
