@@ -139,11 +139,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         let unsubscribeProfile: Unsubscribe | undefined;
         let unsubscribePlan: Unsubscribe | undefined;
+        let unsubscribeGym: Unsubscribe | undefined;
 
-        const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+        const handleUserChange = (firebaseUser: FirebaseUser | null) => {
             // Clean up previous listeners
-            if (unsubscribeProfile) unsubscribeProfile();
-            if (unsubscribePlan) unsubscribePlan();
+            unsubscribeProfile?.();
+            unsubscribePlan?.();
+            unsubscribeGym?.();
 
             if (firebaseUser) {
                 setUser(firebaseUser);
@@ -151,32 +153,31 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
                 // Subscribe to user profile
                 const userDocRef = doc(db, 'users', firebaseUser.uid);
-                unsubscribeProfile = onSnapshot(userDocRef, (doc) => {
-                    if (doc.exists()) {
-                        const userData = doc.data() as UserProfile;
-                        if (!userData.subscription) {
-                            userData.subscription = 'bronze';
-                        }
+                unsubscribeProfile = onSnapshot(userDocRef, (userDoc) => {
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data() as UserProfile;
+                        if (!userData.subscription) userData.subscription = 'bronze';
                         setProfile(userData);
-
-                        if(userData.gymId) {
-                             const gymDocRef = doc(db, 'gyms', userData.gymId);
-                             getDoc(gymDocRef).then(gymDoc => {
-                                 if(gymDoc.exists()) setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile)
-                                 else setGym(null);
-                             })
-                        } else if(userData.role === 'gym-owner') {
-                            const gymDocRef = doc(db, 'gyms', firebaseUser.uid);
-                            getDoc(gymDocRef).then(gymDoc => {
-                                if(gymDoc.exists()) setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile)
-                                else setGym(null);
+                        
+                        // After setting profile, determine which gym to listen to
+                        const gymId = userData.role === 'gym-owner' ? userDoc.id : userData.gymId;
+                        if (gymId) {
+                            const gymDocRef = doc(db, 'gyms', gymId);
+                            unsubscribeGym = onSnapshot(gymDocRef, (gymDoc) => {
+                                if (gymDoc.exists()) {
+                                    setGym({ id: gymDoc.id, ...gymDoc.data() } as GymProfile);
+                                } else {
+                                    setGym(null);
+                                }
                             });
                         } else {
                             setGym(null);
                         }
 
                     } else {
+                        // This might happen briefly after registration before doc is created
                         setProfile(null);
+                        setGym(null);
                     }
                     setLoading(false);
                 }, (error) => {
@@ -189,11 +190,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 const todayStr = formatDate(new Date());
                 const planDocRef = doc(db, `users/${firebaseUser.uid}/plans`, todayStr);
                 unsubscribePlan = onSnapshot(planDocRef, (doc) => {
-                    if (doc.exists()) {
-                        setPlan(doc.data() as Plan);
-                    } else {
-                        setPlan(null);
-                    }
+                    setPlan(doc.exists() ? doc.data() as Plan : null);
                 }, (error) => {
                      console.error("Error listening to plan changes:", error);
                      setPlan(null);
@@ -206,12 +203,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 setGym(null);
                 setLoading(false);
             }
-        });
+        };
+
+        const unsubscribeAuth = onAuthStateChanged(auth, handleUserChange);
 
         return () => {
             unsubscribeAuth();
-            if (unsubscribeProfile) unsubscribeProfile();
-            if (unsubscribePlan) unsubscribePlan();
+            unsubscribeProfile?.();
+            unsubscribePlan?.();
+            unsubscribeGym?.();
         }
     }, []);
 
@@ -259,7 +259,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         const batch = writeBatch(db);
         const userDocRef = doc(db, 'users', user.uid);
 
-        batch.update(userDocRef, { lastLoggedDiet: serverTimestamp() });
+        batch.update(userDocRef, { lastLoggedDiet: serverTimestamp(), points: increment(10) });
 
         const historyId = formatDate(new Date());
         const dietHistoryDocRef = doc(db, `users/${user.uid}/dietHistory`, historyId);
@@ -285,6 +285,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         
         batch.update(userDocRef, { points: increment(-pointsToRedeem) });
 
+        // Add to user's personal redemption history
+        const redemptionHistoryRef = doc(collection(db, `users/${user.uid}/redemptions`));
+        batch.set(redemptionHistoryRef, {
+            pointsRedeemed: pointsToRedeem,
+            redeemedAt: serverTimestamp(),
+        });
+
+        // Add to global admin queue for approval
         const redemptionRequestRef = doc(collection(db, "redemptionRequests"));
         batch.set(redemptionRequestRef, {
             userId: user.uid,

@@ -13,7 +13,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 
 const formSchema = z.object({
@@ -48,6 +48,7 @@ export function GymOwnerRegisterForm() {
 
       const batch = writeBatch(db);
 
+      // 1. Create the user document
       const userDocRef = doc(db, "users", user.uid);
       batch.set(userDocRef, {
         uid: user.uid,
@@ -57,18 +58,21 @@ export function GymOwnerRegisterForm() {
         points: 0,
         streak: 0,
         goal: "Manage Gym",
-        createdAt: new Date(),
+        createdAt: serverTimestamp(),
         role: 'gym-owner',
         subscription: "gold", // Gym owners get Gold by default
         gymId: user.uid, // The gym's ID will be the owner's UID
       });
 
+      // 2. Create the gym document
       const gymDocRef = doc(db, "gyms", user.uid);
       batch.set(gymDocRef, {
           name: values.gymName,
           ownerId: user.uid,
+          createdAt: serverTimestamp(),
       });
 
+      // 3. Commit the atomic batch
       await batch.commit();
       
       toast({

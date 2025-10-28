@@ -13,7 +13,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, setDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
@@ -54,7 +54,7 @@ export function UserRegisterForm() {
         const gymsCollection = collection(db, 'gyms');
         
         getDocs(gymsCollection).then(gymSnapshot => {
-            const gymsList = gymSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Gym));
+            const gymsList = gymSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Gym));
             setGyms(gymsList);
         }).catch(serverError => {
             const permissionError = new FirestorePermissionError({
@@ -68,16 +68,18 @@ export function UserRegisterForm() {
         });
     }
     fetchGyms();
-  }, [toast]);
+  }, []);
 
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
     try {
+      // 1. Create the user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
+      // 2. Create the user document in Firestore
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: values.username,
@@ -86,7 +88,7 @@ export function UserRegisterForm() {
         points: 0,
         streak: 0,
         goal: "Not Set",
-        createdAt: new Date(),
+        createdAt: serverTimestamp(),
         role: 'user',
         subscription: "bronze",
         gymId: values.gymId,
@@ -101,11 +103,19 @@ export function UserRegisterForm() {
     } catch (error: any) {
       console.error("Registration error:", error);
       let errorMessage = "An unknown error occurred during registration.";
+      
+      // Handle Auth errors
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = "This email address is already in use.";
       } else if (error.code === 'auth/weak-password') {
         errorMessage = "The password is too weak.";
       }
+      
+      // Handle potential Firestore errors (though less common with `setDoc` if rules are permissive for creation)
+      if (error.name === 'FirebaseError') {
+          errorMessage = "Could not save user data to database. Please try again."
+      }
+
       toast({
           variant: "destructive",
           title: "Registration Failed",
