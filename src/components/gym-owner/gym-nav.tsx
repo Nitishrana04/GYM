@@ -3,13 +3,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Dumbbell, LogOut, Building } from 'lucide-react';
+import { LayoutDashboard, Users, Dumbbell, LogOut, Building, Settings } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
 import { useUser } from '@/hooks/use-user.tsx';
 
 const navItems = [
   { href: '/gym-owner/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/gym-owner/members', label: 'Members', icon: Users },
+  { href: '/gym-owner/profile', label: 'Gym Profile', icon: Settings },
 ];
 
 export function GymNav() {
@@ -45,6 +45,14 @@ export function GymNav() {
               <Link href='/gym-owner/dashboard'>
                 <Users />
                 <span>Members</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={pathname === '/gym-owner/profile'} tooltip={{children: 'Gym Profile', side: "right"}}>
+              <Link href='/gym-owner/profile'>
+                <Settings />
+                <span>Gym Profile</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
