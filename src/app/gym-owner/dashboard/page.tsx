@@ -6,12 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Users, TrendingUp, Coins, MoreHorizontal, Flame, Bell, Send, Gamepad2 } from 'lucide-react';
+import { Loader2, Users, TrendingUp, Coins, MoreHorizontal, Flame, Bell, Send, Building } from 'lucide-react';
 import { useUser } from '@/hooks/use-user.tsx';
 import type { UserProfile } from '@/hooks/use-user.tsx';
 import { AdminStatCard } from '@/components/admin/admin-stat-card';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,9 @@ export default function GymOwnerDashboardPage() {
 
     if (user && gym) {
       fetchMembers();
+    } else if (user && !gym) {
+      // Handles the case where user is loaded but gym isn't yet, or doesn't exist
+      setIsLoading(false);
     }
   }, [user, gym]);
   
@@ -110,19 +113,47 @@ export default function GymOwnerDashboardPage() {
   const totalMembers = members.length;
   const totalPoints = members.reduce((sum, member) => sum + member.points, 0);
   const averageLevel = totalMembers > 0 ? (members.reduce((sum, member) => sum + member.level, 0) / totalMembers).toFixed(1) : "0";
-  const sortedMembersForLeaderboard = [...members].sort((a, b) => b.streak - a.streak);
+  const sortedMembersForLeaderboard = [...members].sort((a, b) => (b.streak || 0) - (a.streak || 0));
+
+  if (isLoading) {
+    return (
+        <div className="flex justify-center items-center h-full">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    )
+  }
+
+  if (!gym) {
+    return (
+        <div className="text-center">
+            <h1 className="text-2xl font-bold">No Gym Found</h1>
+            <p className="text-muted-foreground">We couldn't find a gym associated with your account.</p>
+            <Button asChild className="mt-4">
+                <Link href="/gym-owner/create-gym">Register Your Gym</Link>
+            </Button>
+        </div>
+    )
+  }
+
 
   return (
     <div className="space-y-8">
         <header>
-            <h1 className="text-4xl font-bold tracking-tighter">Gym Dashboard</h1>
-            <p className="text-muted-foreground mt-2">Oversee and manage your gym: {gym?.name || 'Loading...'}</p>
+            <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 grid place-content-center h-16 w-16 rounded-lg bg-card border">
+                     <Building className="h-8 w-8 text-accent"/>
+                </div>
+                <div>
+                    <h1 className="text-4xl font-bold tracking-tighter">{gym?.name || 'Gym Dashboard'}</h1>
+                    <p className="text-muted-foreground mt-1">{gym?.address || 'Oversee and manage your gym members and activities.'}</p>
+                </div>
+            </div>
         </header>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <AdminStatCard title="Total Members" value={isLoading ? '...' : totalMembers.toString()} icon={Users} />
-            <AdminStatCard title="Average Member Level" value={isLoading ? '...' : averageLevel} icon={TrendingUp} description="Average level of all members" />
-            <AdminStatCard title="Total Points in Gym" value={isLoading ? '...' : totalPoints.toLocaleString()} icon={Coins} description="Sum of all member points" />
+            <AdminStatCard title="Total Members" value={totalMembers.toString()} icon={Users} />
+            <AdminStatCard title="Average Member Level" value={averageLevel} icon={TrendingUp} description="Average level of all members" />
+            <AdminStatCard title="Total Points in Gym" value={totalPoints.toLocaleString()} icon={Coins} description="Sum of all member points" />
         </div>
 
         <Card>
@@ -139,11 +170,7 @@ export default function GymOwnerDashboardPage() {
                     </TabsList>
                     
                     <TabsContent value="list" className="mt-4">
-                        {isLoading ? (
-                            <div className="flex justify-center items-center h-48">
-                                <Loader2 className="h-8 w-8 animate-spin" />
-                            </div>
-                        ) : members.length > 0 ? (
+                        {members.length > 0 ? (
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -197,33 +224,27 @@ export default function GymOwnerDashboardPage() {
                                 <CardDescription>Top performing members in your gym by current streak.</CardDescription>
                             </CardHeader>
                              <CardContent>
-                                {isLoading ? (
-                                    <div className="flex justify-center items-center h-24">
-                                        <Loader2 className="h-6 w-6 animate-spin" />
-                                    </div>
-                                ) : (
-                                    <ul className="space-y-3">
-                                        {sortedMembersForLeaderboard.slice(0, 5).map((member, index) => (
-                                            <li key={member.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
-                                            <div className="flex items-center gap-3">
-                                                    <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
-                                                    <Avatar className="h-10 w-10">
-                                                        <AvatarImage src={`https://picsum.photos/seed/${member.uid}/40/40`} data-ai-hint="warrior avatar" />
-                                                        <AvatarFallback>{member.username.charAt(0)}</AvatarFallback>
-                                                    </Avatar>
-                                                    <div>
-                                                        <span className="font-medium text-sm">{member.username}</span>
-                                                        <p className="text-xs text-muted-foreground">Level {member.level}</p>
-                                                    </div>
-                                            </div>
-                                                <div className="flex items-center gap-1 text-sm font-semibold text-amber-500">
-                                                    {member.streak} <Flame size={14} />
+                                <ul className="space-y-3">
+                                    {sortedMembersForLeaderboard.slice(0, 5).map((member, index) => (
+                                        <li key={member.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
+                                        <div className="flex items-center gap-3">
+                                                <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
+                                                <Avatar className="h-10 w-10">
+                                                    <AvatarImage src={`https://picsum.photos/seed/${member.uid}/40/40`} data-ai-hint="warrior avatar" />
+                                                    <AvatarFallback>{member.username.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <span className="font-medium text-sm">{member.username}</span>
+                                                    <p className="text-xs text-muted-foreground">Level {member.level}</p>
                                                 </div>
-                                            </li>
-                                        ))}
-                                        {members.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No members on a streak yet!</p>}
-                                    </ul>
-                                )}
+                                        </div>
+                                            <div className="flex items-center gap-1 text-sm font-semibold text-amber-500">
+                                                {member.streak || 0} <Flame size={14} />
+                                            </div>
+                                        </li>
+                                    ))}
+                                    {members.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No members on a streak yet!</p>}
+                                </ul>
                             </CardContent>
                         </Card>
                     </TabsContent>

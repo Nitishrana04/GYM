@@ -1,99 +1,74 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // --- Helper Functions ---
+
+    // Helper functions
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
-
+    
     function isAdmin() {
-      // Check if the user's document in Firestore has the 'admin' role.
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    function isGymOwner(userId) {
-      // Check if the user's document has the 'gym-owner' role.
-      return exists(/databases/$(database)/documents/users/$(userId)) &&
-             get(/databases/$(database)/documents/users/$(userId)).data.role == 'gym-owner';
+    function isGymOwner() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner';
+    }
+    
+    function isMemberOfGym(gymId) {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gymId == gymId;
     }
 
-    // --- Collections Rules ---
-
+    // /users/{userId}
     match /users/{userId} {
-      // READ: A user can read their own profile. An admin can read any profile. 
-      // A gym owner can read the profiles of their own members.
-      allow read: if isOwner(userId) || isAdmin() || (isGymOwner(request.auth.uid) && get(/databases/$(database)/documents/users/$(userId)).data.gymId == request.auth.uid);
-      
-      // LIST: An admin can list all users. A gym owner can list users belonging to their gym.
-      // Standard users can list users for features like leaderboards (but can't read full doc data).
-      allow list: if request.auth != null;
-
-      // CREATE: Anyone can create a user document (required for registration).
-      // We secure the data integrity in the write rule below.
-      allow create: if request.auth.uid == userId;
-      
-      // UPDATE: A user can update their own document.
-      allow update: if isOwner(userId);
-      
-      // DELETE: Disallow client-side deletes for safety.
-      allow delete: if false;
-
-      // --- User Subcollections ---
-      match /plans/{planId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isAdmin();
-      }
-
-      match /workoutHistory/{historyId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId);
-        allow update, delete: if false;
-      }
-
-      match /dietHistory/{historyId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId);
-        allow update, delete: if false;
-      }
-       match /redemptions/{redemptionId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId);
-        allow update, delete: if false;
-      }
+      allow read: if isAdmin() || isOwner(userId) || (isGymOwner() && request.auth.uid == get(/databases/$(database)/documents/users/$(userId)).data.gymId);
+      allow create: if request.resource.data.role == 'user' || request.resource.data.role == 'gym-owner';
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
+    // /gyms/{gymId}
     match /gyms/{gymId} {
-        // READ/LIST: Any authenticated user can see the list of gyms (for registration).
-        allow get, list: if request.auth != null;
-        
-        // CREATE: A user can create a gym IF they are also being created as a 'gym-owner' in the same transaction.
-        // This rule inspects the incoming data in the batch.
-        allow create: if request.auth.uid == gymId &&
-                      request.resource.data.ownerId == request.auth.uid &&
-                      getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner';
-
-        // UPDATE: Only the gym owner can update their gym's info.
-        allow update: if isGymOwner(request.auth.uid) && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerId == request.auth.uid;
-        
-        // DELETE: Disallow client-side deletes.
-        allow delete: if false;
+      allow read: if true; // All users can read gym lists
+      allow create: if request.resource.data.ownerId == request.auth.uid && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner';
+      allow update: if isOwner(resource.data.ownerId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
+    // /users/{userId}/plans/{planId}
+    match /users/{userId}/plans/{planId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // /users/{userId}/workoutHistory/{historyId}
+    match /users/{userId}/workoutHistory/{historyId} {
+      allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
+      allow create: if isOwner(userId);
+      allow update, delete: if isAdmin();
+    }
+    
+    // /users/{userId}/dietHistory/{historyId}
+    match /users/{userId}/dietHistory/{historyId} {
+        allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
+        allow create: if isOwner(userId);
+        allow update, delete: if isAdmin();
+    }
+
+    // /users/{userId}/redemptions/{redemptionId}
+    match /users/{userId}/redemptions/{redemptionId} {
+        allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
+        allow create: if isOwner(userId);
+        allow update, delete: if isAdmin();
+    }
+    
+    // /redemptionRequests/{requestId}
     match /redemptionRequests/{requestId} {
-        // READ: Only admins can read the list of all redemption requests.
-        allow get, list: if isAdmin();
-        
-        // CREATE: A user can create a redemption request for themselves.
-        allow create: if isOwner(getAfter(/databases/$(database)/documents/redemptionRequests/$(requestId)).data.userId);
-
-        // UPDATE: Only an admin can approve or reject a request.
-        allow update: if isAdmin();
-
-        // DELETE: Disallow client-side deletes.
-        allow delete: if false;
+        allow read, list, update, delete: if isAdmin();
+        allow create: if isOwner(request.resource.data.userId);
     }
   }
 }

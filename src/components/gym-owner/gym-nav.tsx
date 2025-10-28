@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Dumbbell, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Dumbbell, LogOut, Building } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
 import { useUser } from '@/hooks/use-user.tsx';
 
@@ -23,12 +23,12 @@ export function GymNav() {
   return (
     <>
       <SidebarHeader className="border-b">
-        <div className="flex flex-col items-start gap-2 p-2">
-            <div className="flex items-center gap-2">
-                <Dumbbell className="h-8 w-8 text-accent drop-shadow-[0_0_4px_hsl(var(--accent))]" />
-                <span className="font-bold text-lg">Gym Owner</span>
+        <div className="flex items-center gap-3 p-2">
+            <Building className="h-8 w-8 text-accent drop-shadow-[0_0_4px_hsl(var(--accent))]" />
+            <div>
+              <span className="font-bold text-lg">{gym?.name || 'My Gym'}</span>
+              <p className="text-xs text-muted-foreground">Owner Dashboard</p>
             </div>
-            <span className="text-sm text-muted-foreground px-2">{gym?.name}</span>
         </div>
       </SidebarHeader>
       <SidebarMenu className="flex-1 p-4">

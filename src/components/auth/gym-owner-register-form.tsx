@@ -14,11 +14,13 @@ import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { Textarea } from '../ui/textarea';
 
 
 const formSchema = z.object({
   username: z.string().min(3, { message: 'Owner name must be at least 3 characters.' }),
   gymName: z.string().min(3, { message: 'Gym name must be at least 3 characters.' }),
+  address: z.string().min(10, { message: 'Please enter a full address.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
 });
@@ -34,6 +36,7 @@ export function GymOwnerRegisterForm() {
     defaultValues: {
       username: '',
       gymName: '',
+      address: '',
       email: '',
       password: '',
     },
@@ -69,6 +72,7 @@ export function GymOwnerRegisterForm() {
       batch.set(gymDocRef, {
           name: values.gymName,
           ownerId: user.uid,
+          address: values.address,
           createdAt: serverTimestamp(),
       });
 
@@ -133,6 +137,19 @@ export function GymOwnerRegisterForm() {
               <FormLabel>Gym Name</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Scavenger Gym" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="address"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Gym Address</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Enter the full address of your gym" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
