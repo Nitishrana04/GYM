@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle, Gem } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle, Gem, Building } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,10 +55,18 @@ type User = {
   level: number;
   points: number;
   lastCompletedQuest?: Timestamp;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'gym-owner';
   streak: number;
   subscription: 'bronze' | 'silver' | 'gold';
 };
+
+type Gym = {
+    id: string;
+    name: string;
+    ownerId: string;
+    ownerName?: string;
+    memberCount?: number;
+}
 
 type RedemptionRequest = {
     id: string;
@@ -73,6 +81,7 @@ type RedemptionRequest = {
 
 export default function AdminDashboardPage() {
   const [users, setUsers] = useState<User[]>([]);
+  const [gyms, setGyms] = useState<Gym[]>([]);
   const [redemptionRequests, setRedemptionRequests] = useState<RedemptionRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
@@ -85,26 +94,38 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = async () => {
     setIsLoading(true);
     try {
+      // Fetch all users and gyms in parallel
       const usersCollection = collection(db, 'users');
-      const usersQuery = query(usersCollection);
+      const gymsCollection = collection(db, 'gyms');
       
-      const requestsCollection = collection(db, 'redemptionRequests');
-      const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
+      const usersSnapshot = await getDocs(usersCollection);
+      const gymsSnapshot = await getDocs(gymsCollection);
+      
+      const usersList = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as User));
+      
+      // Create a map of user IDs to usernames for easy lookup
+      const userMap = new Map(usersList.map(u => [u.uid, u.username]));
 
-      const usersPromise = getDocs(usersQuery).then(usersSnapshot => {
-        const usersList = usersSnapshot.docs
-          .map(doc => ({ uid: doc.id, ...doc.data() } as User))
-        setUsers(usersList);
-      }).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-          path: usersCollection.path,
-          operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        setUsers([]); // Clear users on error
+      // Process gyms and enrich with owner name and member count
+      const gymsList = gymsSnapshot.docs.map(doc => {
+          const gymData = doc.data();
+          const members = usersList.filter(u => u.gymId === doc.id);
+          return {
+              id: doc.id,
+              name: gymData.name,
+              ownerId: gymData.ownerId,
+              ownerName: userMap.get(gymData.ownerId) || 'N/A',
+              memberCount: members.length
+          };
       });
 
-      const requestsPromise = getDocs(requestsQuery).then(requestsSnapshot => {
+      setUsers(usersList);
+      setGyms(gymsList);
+
+      // Fetch pending redemption requests
+      const requestsCollection = collection(db, 'redemptionRequests');
+      const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
+      getDocs(requestsQuery).then(requestsSnapshot => {
          const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
         setRedemptionRequests(requestsList);
       }).catch(serverError => {
@@ -113,10 +134,8 @@ export default function AdminDashboardPage() {
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
-        setRedemptionRequests([]); // Clear requests on error
+        setRedemptionRequests([]);
       });
-
-      await Promise.all([usersPromise, requestsPromise]);
       
     } catch(error) {
         console.error("Error fetching dashboard data:", error);
@@ -230,11 +249,13 @@ export default function AdminDashboardPage() {
     }
 }
 
-  const usersExcludingAdmin = users.filter(u => u.role !== 'admin');
-  const totalUsers = usersExcludingAdmin.length;
-  const activeUsers = usersExcludingAdmin.length; 
-  const inactiveUsers = 0;
-  const totalSystemPoints = usersExcludingAdmin.reduce((acc, user) => acc + (user.points || 0), 0);
+  const regularUsers = users.filter(u => u.role === 'user');
+  const gymOwners = users.filter(u => u.role === 'gym-owner');
+  
+  const totalRegularUsers = regularUsers.length;
+  const totalGyms = gyms.length;
+  const activeUsers = totalRegularUsers; // Placeholder logic
+  const totalSystemPoints = regularUsers.reduce((acc, user) => acc + (user.points || 0), 0);
 
   const notificationTemplates = {
     'streak_congrats': `Congratulations on your streak! Keep up the great work, Hunter!`,
@@ -242,7 +263,7 @@ export default function AdminDashboardPage() {
     'new_challenge': `A new global challenge has begun! Check the Community board and prove your strength.`
   };
 
-  const sortedUsersForLeaderboard = [...users].sort((a, b) => b.streak - a.streak);
+  const sortedUsersForLeaderboard = [...regularUsers].sort((a, b) => (b.streak || 0) - (a.streak || 0));
 
 
   return (
@@ -250,8 +271,8 @@ export default function AdminDashboardPage() {
       <div className="container mx-auto px-4 py-8 space-y-8">
         <header className="flex justify-between items-center">
             <div>
-                <h1 className="text-4xl font-bold tracking-tighter">Admin Dashboard</h1>
-                <p className="text-muted-foreground mt-2">Oversee users and manage the system.</p>
+                <h1 className="text-4xl font-bold tracking-tighter">Super Admin Dashboard</h1>
+                <p className="text-muted-foreground mt-2">Oversee the entire Level Up Fitness ecosystem.</p>
             </div>
             <Button asChild variant="outline">
                 <Link href="/login">
@@ -262,10 +283,10 @@ export default function AdminDashboardPage() {
         </header>
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <AdminStatCard title="Total Users" value={totalUsers.toString()} icon={Users} />
-          <AdminStatCard title="Active Users" value={activeUsers.toString()} icon={UserCheck} description={`${totalUsers > 0 ? Math.round((activeUsers/totalUsers) * 100) : 0}% of all users`} />
-          <AdminStatCard title="Inactive Users" value={inactiveUsers.toString()} icon={UserX} description={`${totalUsers > 0 ? Math.round((inactiveUsers/totalUsers) * 100) : 0}% of all users`} />
-           <AdminStatCard title="Total Points in System" value={totalSystemPoints.toLocaleString()} icon={Coins} description="Sum of all user points" />
+          <AdminStatCard title="Total Gyms" value={totalGyms.toString()} icon={Building} />
+          <AdminStatCard title="Total Users" value={totalRegularUsers.toString()} icon={Users} description="Excludes gym owners" />
+          <AdminStatCard title="Active Users (24h)" value={activeUsers.toString()} icon={UserCheck} description={`${totalRegularUsers > 0 ? Math.round((activeUsers/totalRegularUsers) * 100) : 0}% of all users`} />
+          <AdminStatCard title="Total Points in System" value={totalSystemPoints.toLocaleString()} icon={Coins} description="Sum of all regular user points" />
         </div>
 
         <Card>
@@ -308,187 +329,235 @@ export default function AdminDashboardPage() {
             </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>User Management</CardTitle>
-            <CardDescription>
-              View and manage all registered users in the system.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex justify-center items-center h-48">
-                <Loader2 className="h-8 w-8 animate-spin" />
-              </div>
-            ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Subscription</TableHead>
-                  <TableHead className="hidden sm:table-cell">Status</TableHead>
-                  <TableHead className="hidden md:table-cell">Last Active</TableHead>
-                  <TableHead className="text-right">Points</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {usersExcludingAdmin.map((user) => (
-                  <TableRow key={user.uid}>
-                    <TableCell>
-                      <div className="font-medium">{user.username} (Lvl. {user.level})</div>
-                      <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
-                    </TableCell>
-                    <TableCell>
-                         <Badge variant="outline" className={cn(getSubscriptionBadgeVariant(user.subscription))}>
-                             <Gem className="mr-1.5 h-3 w-3" />
-                            {user.subscription ? user.subscription.charAt(0).toUpperCase() + user.subscription.slice(1) : 'Bronze'}
-                        </Badge>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge variant={'default'} className={'bg-green-600/20 text-green-400 border-green-600/40'}>
-                        Active
-                      </Badge>
-                    </TableCell>
-                     <TableCell className="hidden md:table-cell">{getRelativeTime(user.lastCompletedQuest)}</TableCell>
-                    <TableCell className="text-right font-semibold text-yellow-400">{user.points?.toLocaleString() || 0}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleOpenDialog(user, 'generate')}>Generate Plan</DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link href={`/admin/users/${user.uid}`}>View Progress</Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>Edit User</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => handleOpenDialog(user, 'notify')}>Send Notification</DropdownMenuItem>
-                           <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Suspend User</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            )}
-          </CardContent>
-        </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-8">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Gym Management</CardTitle>
+                        <CardDescription>
+                        Oversee all registered gyms on the platform.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? (
+                        <div className="flex justify-center items-center h-48">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                        </div>
+                        ) : (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                <TableHead>Gym Name</TableHead>
+                                <TableHead>Owner</TableHead>
+                                <TableHead className="text-right">Members</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Actions</span>
+                                </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {gyms.map((gym) => (
+                                <TableRow key={gym.id}>
+                                    <TableCell className="font-medium">{gym.name}</TableCell>
+                                    <TableCell className="text-muted-foreground">{gym.ownerName}</TableCell>
+                                    <TableCell className="text-right font-semibold">{gym.memberCount}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="sm" asChild>
+                                            <Link href={`/admin/gyms/${gym.id}`}>View Details</Link>
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        )}
+                    </CardContent>
+                </Card>
 
-        <Card>
-            <CardHeader>
-                <CardTitle>Advanced Features</CardTitle>
-                <CardDescription>Manage gamification and system-wide notifications.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Tabs defaultValue="gamification">
-                    <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="gamification"><Gamepad2 className="mr-2 h-4 w-4" />Gamification</TabsTrigger>
-                        <TabsTrigger value="notifications"><Bell className="mr-2 h-4 w-4" />Notifications</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="gamification" className="mt-4 space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Reward Settings</CardTitle>
-                                <CardDescription>Control points awarded for user actions.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="workout-points">Workout Completion Points</Label>
-                                        <Input id="workout-points" type="number" defaultValue="50" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="diet-points">Diet Logging Points</Label>
-                                        <Input id="diet-points" type="number" defaultValue="30" />
-                                    </div>
-                                </div>
-                                 <Button>Save Settings</Button>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Leaderboard</CardTitle>
-                                <CardDescription>Top performing users by current streak.</CardDescription>
-                            </CardHeader>
-                             <CardContent>
-                                {isLoading ? (
-                                    <div className="flex justify-center items-center h-24">
-                                        <Loader2 className="h-6 w-6 animate-spin" />
-                                    </div>
-                                ) : (
-                                    <ul className="space-y-3">
-                                        {sortedUsersForLeaderboard.slice(0, 5).map((user, index) => (
-                                            <li key={user.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
-                                            <div className="flex items-center gap-3">
-                                                    <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
-                                                    <Avatar className="h-10 w-10">
-                                                        <AvatarImage src={`https://picsum.photos/seed/${user.uid}/40/40`} data-ai-hint="warrior avatar" />
-                                                        <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
-                                                    </Avatar>
-                                                    <div>
-                                                        <span className="font-medium text-sm">{user.username}</span>
-                                                        <p className="text-xs text-muted-foreground">Level {user.level}</p>
-                                                    </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>User Management</CardTitle>
+                        <CardDescription>
+                        View and manage all registered users in the system.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? (
+                        <div className="flex justify-center items-center h-48">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                        </div>
+                        ) : (
+                        <Table>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead>User</TableHead>
+                            <TableHead>Subscription</TableHead>
+                            <TableHead className="hidden sm:table-cell">Status</TableHead>
+                            <TableHead className="hidden md:table-cell">Last Active</TableHead>
+                            <TableHead className="text-right">Points</TableHead>
+                            <TableHead>
+                                <span className="sr-only">Actions</span>
+                            </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {regularUsers.map((user) => (
+                            <TableRow key={user.uid}>
+                                <TableCell>
+                                <div className="font-medium">{user.username} (Lvl. {user.level})</div>
+                                <div className="text-sm text-muted-foreground md:hidden">{user.email}</div>
+                                </TableCell>
+                                <TableCell>
+                                    <Badge variant="outline" className={cn(getSubscriptionBadgeVariant(user.subscription))}>
+                                        <Gem className="mr-1.5 h-3 w-3" />
+                                        {user.subscription ? user.subscription.charAt(0).toUpperCase() + user.subscription.slice(1) : 'Bronze'}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="hidden sm:table-cell">
+                                <Badge variant={'default'} className={'bg-green-600/20 text-green-400 border-green-600/40'}>
+                                    Active
+                                </Badge>
+                                </TableCell>
+                                <TableCell className="hidden md:table-cell">{getRelativeTime(user.lastCompletedQuest)}</TableCell>
+                                <TableCell className="text-right font-semibold text-yellow-400">{user.points?.toLocaleString() || 0}</TableCell>
+                                <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                    <Button aria-haspopup="true" size="icon" variant="ghost">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                        <span className="sr-only">Toggle menu</span>
+                                    </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                    <DropdownMenuItem onClick={() => handleOpenDialog(user, 'generate')}>Generate Plan</DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/admin/users/${user.uid}`}>View Progress</Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem>Edit User</DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => handleOpenDialog(user, 'notify')}>Send Notification</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Suspend User</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                </TableCell>
+                            </TableRow>
+                            ))}
+                        </TableBody>
+                        </Table>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="lg:col-span-1 space-y-8">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Advanced Features</CardTitle>
+                        <CardDescription>Manage gamification and system-wide notifications.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Tabs defaultValue="gamification">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="gamification"><Gamepad2 className="mr-2 h-4 w-4" />Gamification</TabsTrigger>
+                                <TabsTrigger value="notifications"><Bell className="mr-2 h-4 w-4" />Notifications</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="gamification" className="mt-4 space-y-6">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Leaderboard</CardTitle>
+                                        <CardDescription>Top performing users by current streak.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {isLoading ? (
+                                            <div className="flex justify-center items-center h-24">
+                                                <Loader2 className="h-6 w-6 animate-spin" />
                                             </div>
-                                                <div className="flex items-center gap-1 text-sm font-semibold text-amber-500">
-                                                    {user.streak} <Flame size={14} />
-                                                </div>
-                                            </li>
-                                        ))}
-                                        {users.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No hunters on a streak yet!</p>}
-                                    </ul>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                    <TabsContent value="notifications" className="mt-4 space-y-6">
-                        <Card>
-                             <CardHeader>
-                                <CardTitle>Bulk Notification</CardTitle>
-                                <CardDescription>Send a message to all active users at once.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div>
-                                    <Label htmlFor="bulk-message" className="sr-only">Bulk Message</Label>
-                                    <Textarea 
-                                        id="bulk-message"
-                                        placeholder="Type your announcement or motivational message here..."
-                                        value={bulkNotificationMessage}
-                                        onChange={(e) => setBulkNotificationMessage(e.target.value)}
-                                        rows={4}
-                                    />
-                                </div>
-                                <div className="flex items-center justify-between">
-                                    <div className="w-1/2">
-                                        <Label htmlFor="template-select">Use a template</Label>
-                                        <Select onValueChange={(value) => value && setBulkNotificationMessage(notificationTemplates[value as keyof typeof notificationTemplates])}>
-                                            <SelectTrigger id="template-select">
-                                                <SelectValue placeholder="Select a template..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="streak_congrats">Streak Congratulations</SelectItem>
-                                                <SelectItem value="workout_reminder">Workout Reminder</SelectItem>
-                                                <SelectItem value="new_challenge">New Challenge</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <Button onClick={onSendBulkNotification}><Send className="mr-2 h-4 w-4"/>Send to All Users</Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                </Tabs>
-            </CardContent>
-        </Card>
+                                        ) : (
+                                            <ul className="space-y-3">
+                                                {sortedUsersForLeaderboard.slice(0, 5).map((user, index) => (
+                                                    <li key={user.uid} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
+                                                    <div className="flex items-center gap-3">
+                                                            <span className="font-bold text-lg text-muted-foreground w-4">{index + 1}</span>
+                                                            <Avatar className="h-10 w-10">
+                                                                <AvatarImage src={`https://picsum.photos/seed/${user.uid}/40/40`} data-ai-hint="warrior avatar" />
+                                                                <AvatarFallback>{user.username.charAt(0)}</AvatarFallback>
+                                                            </Avatar>
+                                                            <div>
+                                                                <span className="font-medium text-sm">{user.username}</span>
+                                                                <p className="text-xs text-muted-foreground">Level {user.level}</p>
+                                                            </div>
+                                                    </div>
+                                                        <div className="flex items-center gap-1 text-sm font-semibold text-amber-500">
+                                                            {user.streak} <Flame size={14} />
+                                                        </div>
+                                                    </li>
+                                                ))}
+                                                {users.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No hunters on a streak yet!</p>}
+                                            </ul>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Reward Settings</CardTitle>
+                                        <CardDescription>Control points awarded for user actions.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="workout-points">Workout Completion Points</Label>
+                                                <Input id="workout-points" type="number" defaultValue="50" />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="diet-points">Diet Logging Points</Label>
+                                                <Input id="diet-points" type="number" defaultValue="30" />
+                                            </div>
+                                        </div>
+                                        <Button>Save Settings</Button>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                            <TabsContent value="notifications" className="mt-4 space-y-6">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Bulk Notification</CardTitle>
+                                        <CardDescription>Send a message to all active users at once.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div>
+                                            <Label htmlFor="bulk-message" className="sr-only">Bulk Message</Label>
+                                            <Textarea 
+                                                id="bulk-message"
+                                                placeholder="Type your announcement or motivational message here..."
+                                                value={bulkNotificationMessage}
+                                                onChange={(e) => setBulkNotificationMessage(e.target.value)}
+                                                rows={4}
+                                            />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <div className="w-1/2">
+                                                <Label htmlFor="template-select">Use a template</Label>
+                                                <Select onValueChange={(value) => value && setBulkNotificationMessage(notificationTemplates[value as keyof typeof notificationTemplates])}>
+                                                    <SelectTrigger id="template-select">
+                                                        <SelectValue placeholder="Select a template..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="streak_congrats">Streak Congratulations</SelectItem>
+                                                        <SelectItem value="workout_reminder">Workout Reminder</SelectItem>
+                                                        <SelectItem value="new_challenge">New Challenge</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <Button onClick={onSendBulkNotification}><Send className="mr-2 h-4 w-4"/>Send to All Users</Button>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        </Tabs>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
 
       </div>
 
