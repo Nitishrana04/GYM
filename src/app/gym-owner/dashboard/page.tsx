@@ -161,7 +161,7 @@ export default function GymOwnerDashboardPage() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <AdminStatCard title="Total Members" value={totalMembers.toString()} icon={Users} />
-            <AdminStatCard title="Average Member Level" value={averageLevel} description="Average level of all members" />
+            <AdminStatCard title="Average Member Level" value={averageLevel} icon={TrendingUp} description="Average level of all members" />
             <AdminStatCard title="Total Points in Gym" value={totalPoints.toLocaleString()} icon={Coins} description="Sum of all member points" />
         </div>
 
