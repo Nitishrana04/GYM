@@ -7,6 +7,8 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from "@/lib/error-emitter";
+import { FirestorePermissionError } from "@/lib/errors";
 
 
 export type UserProfile = {
@@ -81,40 +83,40 @@ export default function UserProgressPage({ params }: { params: { userId: string 
           throw new Error("User not found");
         }
 
-        const workoutQuery = query(collection(db, `users/${userId}/workoutHistory`), orderBy("completedAt", "desc"));
-        const dietQuery = query(collection(db, `users/${userId}/dietHistory`), orderBy("loggedAt", "desc"));
-        const redemptionQuery = query(collection(db, `users/${userId}/redemptions`), orderBy("redeemedAt", "desc"));
-
-        // Using Promise.allSettled to avoid failing all if one fails
-        const results = await Promise.allSettled([
-          getDocs(workoutQuery),
-          getDocs(dietQuery),
-          getDocs(redemptionQuery),
-        ]);
+        const workoutCollection = collection(db, `users/${userId}/workoutHistory`);
+        const workoutQuery = query(workoutCollection, orderBy("completedAt", "desc"));
         
-        if (results[0].status === 'fulfilled') {
-            const workoutSnapshot = results[0].value;
+        const dietCollection = collection(db, `users/${userId}/dietHistory`);
+        const dietQuery = query(dietCollection, orderBy("loggedAt", "desc"));
+
+        const redemptionCollection = collection(db, `users/${userId}/redemptions`);
+        const redemptionQuery = query(redemptionCollection, orderBy("redeemedAt", "desc"));
+
+        const workoutPromise = getDocs(workoutQuery).then(workoutSnapshot => {
             const workouts = workoutSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkoutLog));
             setWorkoutHistory(workouts);
-        } else {
-            console.error("Error fetching workout history:", results[0].reason);
-        }
+        }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({ path: workoutCollection.path, operation: 'list' });
+            errorEmitter.emit('permission-error', permissionError);
+        });
 
-        if (results[1].status === 'fulfilled') {
-            const dietSnapshot = results[1].value;
+        const dietPromise = getDocs(dietQuery).then(dietSnapshot => {
             const diets = dietSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DietLog));
             setDietHistory(diets);
-        } else {
-            console.error("Error fetching diet history:", results[1].reason);
-        }
+        }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({ path: dietCollection.path, operation: 'list' });
+            errorEmitter.emit('permission-error', permissionError);
+        });
         
-        if (results[2].status === 'fulfilled') {
-            const redemptionSnapshot = results[2].value;
+        const redemptionPromise = getDocs(redemptionQuery).then(redemptionSnapshot => {
             const redemptions = redemptionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionLog));
             setRedemptionHistory(redemptions);
-        } else {
-             console.error("Error fetching redemption history:", results[2].reason);
-        }
+        }).catch(serverError => {
+             const permissionError = new FirestorePermissionError({ path: redemptionCollection.path, operation: 'list' });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+
+        await Promise.all([workoutPromise, dietPromise, redemptionPromise]);
 
       } catch (error) {
         console.error("Error fetching user progress data:", error);

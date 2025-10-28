@@ -15,6 +15,8 @@ import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, collection, getDocs } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { errorEmitter } from '@/lib/error-emitter';
+import { FirestorePermissionError } from '@/lib/errors';
 
 type Gym = {
   id: string;
@@ -49,21 +51,21 @@ export function UserRegisterForm() {
   useEffect(() => {
     async function fetchGyms() {
         setIsFetchingGyms(true);
-        try {
-            const gymsCollection = collection(db, 'gyms');
-            const gymSnapshot = await getDocs(gymsCollection);
+        const gymsCollection = collection(db, 'gyms');
+        
+        getDocs(gymsCollection).then(gymSnapshot => {
             const gymsList = gymSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Gym));
             setGyms(gymsList);
-        } catch (error) {
-            console.error("Error fetching gyms:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'Could not fetch the list of gyms.'
+        }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+              path: gymsCollection.path,
+              operation: 'list',
             });
-        } finally {
+            errorEmitter.emit('permission-error', permissionError);
+            setGyms([]);
+        }).finally(() => {
             setIsFetchingGyms(false);
-        }
+        });
     }
     fetchGyms();
   }, [toast]);

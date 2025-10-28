@@ -11,6 +11,8 @@ import type { UserProfile } from '@/hooks/use-user.tsx';
 import { AdminStatCard } from '@/components/admin/admin-stat-card';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
+import { errorEmitter } from '@/lib/error-emitter';
+import { FirestorePermissionError } from '@/lib/errors';
 
 export default function GymOwnerDashboardPage() {
   const { user, gym } = useUser();
@@ -25,13 +27,23 @@ export default function GymOwnerDashboardPage() {
       try {
         const usersRef = collection(db, 'users');
         const q = query(usersRef, where('gymId', '==', gym.id));
-        const querySnapshot = await getDocs(q);
+        
+        getDocs(q).then(querySnapshot => {
+            const memberList = querySnapshot.docs.map(doc => doc.data() as UserProfile);
+            setMembers(memberList);
+        }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+              path: usersRef.path,
+              operation: 'list',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            setMembers([]);
+        }).finally(() => {
+            setIsLoading(false);
+        });
 
-        const memberList = querySnapshot.docs.map(doc => doc.data() as UserProfile);
-        setMembers(memberList);
       } catch (error) {
-        console.error('Error fetching gym members:', error);
-      } finally {
+        console.error('Error constructing query:', error);
         setIsLoading(false);
       }
     };
