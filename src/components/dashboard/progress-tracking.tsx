@@ -1,22 +1,63 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, Loader2 } from "lucide-react";
+import { useUser } from '@/hooks/use-user.tsx';
+import { db } from '@/lib/firebase';
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 
-// Initial state for a new user - no data
-const initialWeightData: { name: string; weight: number }[] = [];
+type WeightDataPoint = {
+    name: string; // "MM/DD"
+    weight: number;
+}
 
 const initialCalorieData: { name: string; required: number; consumed: number }[] = [];
 
-
 export function ProgressTracking() {
-    // In a real app, this state would be fetched and updated from a server
-    const [weightData, setWeightData] = useState(initialWeightData);
+    const { user, loading: userLoading } = useUser();
+    const [weightData, setWeightData] = useState<WeightDataPoint[]>([]);
     const [calorieData, setCalorieData] = useState(initialCalorieData);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        if (!user) {
+            if (!userLoading) setIsLoading(false);
+            return;
+        }
+
+        const weightHistoryRef = collection(db, `users/${user.uid}/weightHistory`);
+        const q = query(weightHistoryRef, orderBy('date', 'asc'));
+
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const data: WeightDataPoint[] = snapshot.docs.map(doc => {
+                const docData = doc.data();
+                const date = docData.date.toDate();
+                return {
+                    name: `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`,
+                    weight: docData.weight,
+                };
+            });
+            setWeightData(data);
+            setIsLoading(false);
+        }, (error) => {
+            console.error("Error fetching weight history:", error);
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, [user, userLoading]);
 
     const renderChart = (data: any[], key: string, title: string, colors: { stroke: string; fill: string; }) => {
+        if (isLoading) {
+            return (
+                <div className="h-full flex flex-col items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+            )
+        }
         if (data.length === 0) {
             return (
                 <div className="h-full flex flex-col items-center justify-center">
@@ -38,7 +79,7 @@ export function ProgressTracking() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.5)" />
                         <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                        <YAxis fontSize={12} tickLine={false} axisLine={false} domain={key === 'weight' ? ['dataMin - 2', 'dataMax + 2'] : undefined} />
+                        <YAxis fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 2', 'dataMax + 2']} />
                         <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }} />
                         <Area type="monotone" dataKey={key} stroke={colors.stroke} fill={`url(#${colors.fill})`} />
                         {key === 'consumed' && (

@@ -56,6 +56,7 @@ export type UserContextType = {
     loading: boolean;
     updateProgress: (pointsEarned: number, exercises: WorkoutExercise[]) => Promise<void>;
     logDiet: (dietLog: DietLog) => Promise<void>;
+    logWeight: (weight: number) => Promise<void>;
     redeemPoints: (pointsToRedeem: number, upiId: string) => Promise<void>;
     updateSubscription: (newPlan: 'bronze' | 'silver' | 'gold') => Promise<void>;
     getClassFromLevel: (level: number) => string;
@@ -268,6 +269,16 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
         await batch.commit();
     };
+
+    const logWeight = async (weight: number) => {
+        if (!user) throw new Error("User not authenticated.");
+
+        const weightHistoryRef = collection(db, `users/${user.uid}/weightHistory`);
+        await addDoc(weightHistoryRef, {
+            date: serverTimestamp(),
+            weight: weight,
+        });
+    };
     
     const redeemPoints = async (pointsToRedeem: number, upiId: string) => {
         if (!user || !profile) {
@@ -321,6 +332,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         loading,
         updateProgress,
         logDiet,
+        logWeight,
         redeemPoints,
         updateSubscription,
         getClassFromLevel,

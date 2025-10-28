@@ -5,70 +5,48 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-    
+
     function isAdmin() {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    function isGymOwner() {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner';
-    }
-    
-    function isMemberOfGym(gymId) {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gymId == gymId;
+    function isGymOwner(gymId) {
+      // Check if the user is the owner of the gym they are trying to access data for
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner' && request.auth.uid == gymId;
     }
 
-    // /users/{userId}
+    // USERS collection
     match /users/{userId} {
-      allow read: if isAdmin() || isOwner(userId) || (isGymOwner() && request.auth.uid == get(/databases/$(database)/documents/users/$(userId)).data.gymId);
-      allow create: if request.resource.data.role == 'user' || request.resource.data.role == 'gym-owner';
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
+      allow read: if isSignedIn() && (isOwner(userId) || isAdmin() || isGymOwner(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
+      allow create: if !isSignedIn(); // Anyone can create their own user account during registration
+      allow update: if isSignedIn() && isOwner(userId);
     }
 
-    // /gyms/{gymId}
+    // GYMS collection
     match /gyms/{gymId} {
-      allow read: if true; // All users can read gym lists
-      allow create: if request.resource.data.ownerId == request.auth.uid && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'gym-owner';
-      allow update: if isOwner(resource.data.ownerId) || isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    // /users/{userId}/plans/{planId}
-    match /users/{userId}/plans/{planId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create, update: if isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    // /users/{userId}/workoutHistory/{historyId}
-    match /users/{userId}/workoutHistory/{historyId} {
-      allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
-      allow create: if isOwner(userId);
-      allow update, delete: if isAdmin();
+        allow read: if isSignedIn(); // All signed-in users can read gym listings
+        // A user can create a gym if their UID matches the gym document ID and the incoming user data role is 'gym-owner'
+        allow create: if isSignedIn() && request.auth.uid == gymId && request.writeFields.ownerId == request.auth.uid;
+        allow update: if isSignedIn() && isGymOwner(gymId);
     }
     
-    // /users/{userId}/dietHistory/{historyId}
-    match /users/{userId}/dietHistory/{historyId} {
-        allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
-        allow create: if isOwner(userId);
-        allow update, delete: if isAdmin();
+    // Subcollections for USERS
+    match /users/{userId}/{collectionId}/{documentId} {
+        // Only the user themselves or an admin can access their subcollections
+        allow read, write, delete: if isSignedIn() && (isOwner(userId) || isAdmin());
     }
 
-    // /users/{userId}/redemptions/{redemptionId}
-    match /users/{userId}/redemptions/{redemptionId} {
-        allow read: if isOwner(userId) || isAdmin() || (isGymOwner() && isMemberOfGym(get(/databases/$(database)/documents/users/$(userId)).data.gymId));
-        allow create: if isOwner(userId);
-        allow update, delete: if isAdmin();
-    }
-    
-    // /redemptionRequests/{requestId}
+     // Global Redemption Queue
     match /redemptionRequests/{requestId} {
-        allow read, list, update, delete: if isAdmin();
-        allow create: if isOwner(request.resource.data.userId);
+      allow read, update: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
   }
 }

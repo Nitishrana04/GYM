@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -13,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { WeightEntryDialog } from './weight-entry-dialog';
 
 
 type Exercise = {
@@ -47,6 +47,7 @@ export function DailyOverview() {
         dinner: '',
         snacks: ''
     });
+    const [isWeightDialogOpen, setIsWeightDialogOpen] = useState(false);
 
     useEffect(() => {
         if (plan?.workoutPlan) {
@@ -103,8 +104,9 @@ export function DailyOverview() {
             await updateProgress(pointsEarned, exercisesToLog);
             toast({
                 title: "Daily Quest Complete!",
-                description: `You've earned ${pointsEarned} points and your streak continues!`,
+                description: `You've earned ${pointsEarned} points. Now, let's track your weight.`,
             });
+            setIsWeightDialogOpen(true); // Open weight dialog on success
         } catch (error) {
             console.error("Failed to update progress:", error);
             let errorMessage = 'Could not save your progress. Please try again.';
@@ -151,6 +153,7 @@ export function DailyOverview() {
 
 
     return (
+        <>
         <Card>
             <CardHeader>
                 <CardTitle>Today's Plan</CardTitle>
@@ -238,6 +241,11 @@ export function DailyOverview() {
                 )}
             </CardContent>
         </Card>
+        <WeightEntryDialog
+            isOpen={isWeightDialogOpen}
+            setIsOpen={setIsWeightDialogOpen}
+        />
+        </>
     );
 }
 
