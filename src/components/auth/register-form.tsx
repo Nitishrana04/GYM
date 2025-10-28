@@ -14,11 +14,13 @@ import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const formSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
+  role: z.enum(['user', 'gym-owner'], { required_error: 'You must select a role.' }),
 });
 
 export function RegisterForm() {
@@ -33,6 +35,7 @@ export function RegisterForm() {
       username: '',
       email: '',
       password: '',
+      role: 'user',
     },
   });
 
@@ -43,7 +46,7 @@ export function RegisterForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Create a user document in Firestore with a default role
+      // Create a user document in Firestore with the selected role
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: values.username,
@@ -53,7 +56,7 @@ export function RegisterForm() {
         streak: 0,
         goal: "Not Set",
         createdAt: new Date(),
-        role: "user", // Assign default role
+        role: values.role, // Assign selected role
         subscription: "bronze", // Assign default bronze subscription
       });
       
@@ -132,6 +135,40 @@ export function RegisterForm() {
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="role"
+          render={({ field }) => (
+            <FormItem className="space-y-3">
+              <FormLabel>Register as a...</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="flex flex-col space-y-1"
+                >
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="user" />
+                    </FormControl>
+                    <FormLabel className="font-normal">
+                      User
+                    </FormLabel>
+                  </FormItem>
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="gym-owner" />
+                    </FormControl>
+                    <FormLabel className="font-normal">
+                      Gym Owner
+                    </FormLabel>
+                  </FormItem>
+                </RadioGroup>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
