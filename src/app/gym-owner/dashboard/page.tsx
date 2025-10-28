@@ -15,13 +15,14 @@ import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore
 import { errorEmitter } from '@/lib/error-emitter';
 import { FirestorePermissionError } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { GeneratePlanDialog } from '@/components/admin/generate-plan-dialog';
 
 export default function GymOwnerDashboardPage() {
   const { user, gym } = useUser();
@@ -29,6 +30,8 @@ export default function GymOwnerDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [bulkNotificationMessage, setBulkNotificationMessage] = useState('');
   const { toast } = useToast();
+  const [isGeneratePlanDialogOpen, setIsGeneratePlanDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
 
   useEffect(() => {
     const fetchMembers = async () => {
@@ -40,7 +43,7 @@ export default function GymOwnerDashboardPage() {
         const q = query(usersRef, where('gymId', '==', user.uid));
         
         getDocs(q).then(querySnapshot => {
-            const memberList = querySnapshot.docs.map(doc => doc.data() as UserProfile);
+            const memberList = querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
             setMembers(memberList);
         }).catch(serverError => {
             const permissionError = new FirestorePermissionError({
@@ -66,6 +69,11 @@ export default function GymOwnerDashboardPage() {
       setIsLoading(false);
     }
   }, [user, gym]);
+  
+  const handleOpenDialog = (user: UserProfile) => {
+    setSelectedUser(user);
+    setIsGeneratePlanDialogOpen(true);
+  }
   
   const getRelativeTime = (timestamp?: Timestamp) => {
     if (!timestamp) return 'Never';
@@ -137,6 +145,7 @@ export default function GymOwnerDashboardPage() {
 
 
   return (
+    <>
     <div className="space-y-8">
         <header>
             <div className="flex items-center gap-3">
@@ -152,7 +161,7 @@ export default function GymOwnerDashboardPage() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <AdminStatCard title="Total Members" value={totalMembers.toString()} icon={Users} />
-            <AdminStatCard title="Average Member Level" value={averageLevel} icon={TrendingUp} description="Average level of all members" />
+            <AdminStatCard title="Average Member Level" value={averageLevel} description="Average level of all members" />
             <AdminStatCard title="Total Points in Gym" value={totalPoints.toLocaleString()} icon={Coins} description="Sum of all member points" />
         </div>
 
@@ -201,9 +210,11 @@ export default function GymOwnerDashboardPage() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                    <DropdownMenuItem onClick={() => handleOpenDialog(member)}>Generate Plan</DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/gym-owner/members/${member.uid}`}>View Progress</Link>
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
                                                     <DropdownMenuItem>Send Notification</DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
@@ -289,5 +300,13 @@ export default function GymOwnerDashboardPage() {
             </CardContent>
         </Card>
     </div>
+     <GeneratePlanDialog
+        isOpen={isGeneratePlanDialogOpen}
+        setIsOpen={setIsGeneratePlanDialogOpen}
+        user={selectedUser}
+       />
+    </>
   );
 }
+
+    
