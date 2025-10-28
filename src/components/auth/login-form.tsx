@@ -46,7 +46,12 @@ export function LoginForm() {
 
         if (userDoc.exists() && userDoc.data()?.role === 'admin') {
             router.push('/admin/dashboard');
+        } else if (userDoc.exists()) {
+            router.push('/dashboard');
         } else {
+            // This case handles users who are authenticated but have no Firestore document
+            // It's a fallback to prevent them from being stuck.
+            console.warn("User authenticated but no profile found. Redirecting to dashboard.");
             router.push('/dashboard');
         }
 

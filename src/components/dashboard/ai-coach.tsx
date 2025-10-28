@@ -24,9 +24,13 @@ export function AiCoach() {
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isGoldMember, setIsGoldMember] = useState(false);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     
-    const isGoldMember = profile?.subscription === 'gold';
+    useEffect(() => {
+        setIsGoldMember(profile?.subscription === 'gold');
+    }, [profile]);
+
 
     const handleSend = async () => {
         if (!input.trim() || isLoading || !isGoldMember) return;
@@ -52,7 +56,6 @@ export function AiCoach() {
     }
     
     useEffect(() => {
-        // Scroll to the bottom whenever messages change
         if (scrollAreaRef.current) {
             scrollAreaRef.current.scrollTo({
                 top: scrollAreaRef.current.scrollHeight,

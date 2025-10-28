@@ -7,8 +7,10 @@ export default function SplashScreen() {
   const router = useRouter();
 
   useEffect(() => {
+    // This timeout is just for the visual effect.
+    // The actual routing logic is handled in the main layout based on auth state.
     const timer = setTimeout(() => {
-      router.push('/login');
+      // Don't force a redirect here. Let the layout decide.
     }, 3500);
 
     return () => clearTimeout(timer);

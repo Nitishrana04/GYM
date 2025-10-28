@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, increment, writeBatch, serverTimestamp, Timestamp, updateDoc, collection, addDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 
 // Types
 export type Plan = {
@@ -112,14 +112,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     useEffect(() => {
+        let unsubscribeProfile: Unsubscribe | undefined;
+        let unsubscribePlan: Unsubscribe | undefined;
+
         const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+            // Clean up previous listeners
+            if (unsubscribeProfile) unsubscribeProfile();
+            if (unsubscribePlan) unsubscribePlan();
+
             if (firebaseUser) {
                 setUser(firebaseUser);
                 setLoading(true);
 
                 // Subscribe to user profile
                 const userDocRef = doc(db, 'users', firebaseUser.uid);
-                const unsubscribeProfile = onSnapshot(userDocRef, (doc) => {
+                unsubscribeProfile = onSnapshot(userDocRef, (doc) => {
                     if (doc.exists()) {
                         const userData = doc.data() as UserProfile;
                         if (!userData.subscription) {
@@ -132,13 +139,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     setLoading(false);
                 }, (error) => {
                     console.error("Error listening to profile changes:", error);
+                    setProfile(null);
                     setLoading(false);
                 });
 
                 // Subscribe to today's plan
                 const todayStr = formatDate(new Date());
                 const planDocRef = doc(db, `users/${firebaseUser.uid}/plans`, todayStr);
-                const unsubscribePlan = onSnapshot(planDocRef, (doc) => {
+                unsubscribePlan = onSnapshot(planDocRef, (doc) => {
                     if (doc.exists()) {
                         setPlan(doc.data() as Plan);
                     } else {
@@ -146,13 +154,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                     }
                 }, (error) => {
                      console.error("Error listening to plan changes:", error);
+                     setPlan(null);
                 });
                 
-                return () => {
-                    unsubscribeProfile();
-                    unsubscribePlan();
-                }
-
             } else {
                 setUser(null);
                 setProfile(null);
@@ -161,7 +165,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             }
         });
 
-        return () => unsubscribeAuth();
+        return () => {
+            unsubscribeAuth();
+            if (unsubscribeProfile) unsubscribeProfile();
+            if (unsubscribePlan) unsubscribePlan();
+        }
     }, []);
 
 
