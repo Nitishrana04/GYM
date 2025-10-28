@@ -175,7 +175,7 @@ export default function GymOwnerDashboardPage() {
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuItem asChild>
-                                                        <Link href={`/admin/users/${member.uid}`}>View Progress</Link>
+                                                        <Link href={`/gym-owner/members/${member.uid}`}>View Progress</Link>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem>Send Notification</DropdownMenuItem>
                                                 </DropdownMenuContent>

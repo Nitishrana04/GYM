@@ -5,10 +5,12 @@ import { UserProgress } from "@/components/admin/user-progress";
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { errorEmitter } from "@/lib/error-emitter";
 import { FirestorePermissionError } from "@/lib/errors";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 
 export type UserProfile = {
@@ -20,7 +22,7 @@ export type UserProfile = {
   points: number;
   lastCompletedQuest?: Timestamp;
   lastLoggedDiet?: Timestamp;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'gym-owner';
   status: 'Active' | 'Inactive'; // For compatibility with existing components
   subscription: 'bronze' | 'silver' | 'gold';
 };
@@ -151,5 +153,21 @@ export default function UserProgressPage({ params }: { params: { userId: string 
     );
   }
 
-  return <UserProgress user={user} workout={workoutHistory} diet={dietHistory} redemptions={redemptionHistory} />;
+  return (
+    <div className="container mx-auto px-4 py-8 space-y-8">
+        <header className="flex items-center gap-4">
+            <Button asChild variant="outline" size="icon">
+                <Link href="/admin/dashboard">
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back</span>
+                </Link>
+            </Button>
+            <div>
+                <h1 className="text-4xl font-bold tracking-tighter">User Progress</h1>
+                <p className="text-muted-foreground mt-1">Viewing report for {user.username}.</p>
+            </div>
+        </header>
+        <UserProgress user={user} workout={workoutHistory} diet={dietHistory} redemptions={redemptionHistory} />
+    </div>
+    );
 }

@@ -5,9 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Dumbbell, Utensils, ArrowLeft, UserCheck, Coins, Gift, Calendar, Clock, Gem } from "lucide-react";
-import Link from 'next/link';
+import { Dumbbell, Utensils, UserCheck, Coins, Gift, Calendar, Clock, Gem } from "lucide-react";
 import type { UserProfile, WorkoutLog, DietLog, RedemptionLog } from "@/app/admin/users/[userId]/page";
 import { Timestamp } from "firebase/firestore";
 import { cn } from "@/lib/utils";
@@ -51,20 +49,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
 }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
-      <header className="flex items-center gap-4">
-        <Button asChild variant="outline" size="icon">
-            <Link href="/admin/dashboard">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back</span>
-            </Link>
-        </Button>
-        <div>
-            <h1 className="text-4xl font-bold tracking-tighter">User Progress</h1>
-            <p className="text-muted-foreground mt-1">Viewing report for {user.username}.</p>
-        </div>
-      </header>
-      
+    <div className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center gap-4">
@@ -210,5 +195,3 @@ function MealLogCard({ title, entry }: { title: string, entry: string }) {
         </div>
     )
 }
-
-    

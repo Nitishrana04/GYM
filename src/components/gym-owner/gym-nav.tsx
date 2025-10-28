@@ -16,6 +16,10 @@ export function GymNav() {
   const pathname = usePathname();
   const { gym } = useUser();
 
+  const isMembersActive = () => {
+    return pathname.startsWith('/gym-owner/members') || pathname === '/gym-owner/dashboard';
+  }
+
   return (
     <>
       <SidebarHeader className="border-b">
@@ -28,16 +32,22 @@ export function GymNav() {
         </div>
       </SidebarHeader>
       <SidebarMenu className="flex-1 p-4">
-        {navItems.map((item) => (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{children: item.label, side: "right"}}>
-              <Link href={item.href}>
-                <item.icon />
-                <span>{item.label}</span>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={pathname === '/gym-owner/dashboard'} tooltip={{children: 'Dashboard', side: "right"}}>
+              <Link href='/gym-owner/dashboard'>
+                <LayoutDashboard />
+                <span>Dashboard</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-        ))}
+          <SidebarMenuItem>
+             <SidebarMenuButton asChild isActive={pathname.startsWith('/gym-owner/members')} tooltip={{children: 'Members', side: "right"}}>
+              <Link href='/gym-owner/dashboard'>
+                <Users />
+                <span>Members</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
       </SidebarMenu>
       <SidebarFooter className="border-t p-2">
         <SidebarMenu>
