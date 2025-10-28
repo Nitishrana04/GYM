@@ -85,7 +85,7 @@ export default function ProfilePage() {
         }
     }
 
-    if (loading) {
+    if (loading && !profile) {
         return (
             <div className="flex justify-center items-center h-full">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -150,9 +150,9 @@ export default function ProfilePage() {
                     <div className="space-y-2">
                         <Label htmlFor="goal">Fitness Goal</Label>
                         {goalIsSet ? (
-                            <Input id="goal" value={profile?.goal} disabled />
+                            <Input id="goal" value={profile?.goal || ''} disabled />
                         ) : (
-                            <Select onValueChange={handleGoalChange} value={profile?.goal === 'Not Set' ? '' : profile?.goal}>
+                            <Select onValueChange={handleGoalChange} value={profile?.goal === 'Not Set' ? '' : profile?.goal || ''}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select your primary goal..." />
                                 </SelectTrigger>
