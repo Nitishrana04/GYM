@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, collection, getDocs } from 'firebase/firestore';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Gym = {
@@ -26,19 +25,10 @@ const formSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
-  role: z.enum(['user', 'gym-owner'], { required_error: 'You must select a role.' }),
-  gymId: z.string().optional(),
-}).refine(data => {
-    if (data.role === 'user' && !data.gymId) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Please select a gym.",
-    path: ["gymId"],
+  gymId: z.string({ required_error: "Please select a gym."}),
 });
 
-export function RegisterForm() {
+export function UserRegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -53,35 +43,30 @@ export function RegisterForm() {
       username: '',
       email: '',
       password: '',
-      role: 'user',
     },
   });
-  
-  const role = form.watch('role');
 
   useEffect(() => {
     async function fetchGyms() {
-        if (role === 'user') {
-            setIsFetchingGyms(true);
-            try {
-                const gymsCollection = collection(db, 'gyms');
-                const gymSnapshot = await getDocs(gymsCollection);
-                const gymsList = gymSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Gym));
-                setGyms(gymsList);
-            } catch (error) {
-                console.error("Error fetching gyms:", error);
-                toast({
-                    variant: 'destructive',
-                    title: 'Error',
-                    description: 'Could not fetch the list of gyms.'
-                });
-            } finally {
-                setIsFetchingGyms(false);
-            }
+        setIsFetchingGyms(true);
+        try {
+            const gymsCollection = collection(db, 'gyms');
+            const gymSnapshot = await getDocs(gymsCollection);
+            const gymsList = gymSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Gym));
+            setGyms(gymsList);
+        } catch (error) {
+            console.error("Error fetching gyms:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Could not fetch the list of gyms.'
+            });
+        } finally {
+            setIsFetchingGyms(false);
         }
     }
     fetchGyms();
-  }, [role, toast]);
+  }, [toast]);
 
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -100,9 +85,9 @@ export function RegisterForm() {
         streak: 0,
         goal: "Not Set",
         createdAt: new Date(),
-        role: values.role,
+        role: 'user',
         subscription: "bronze",
-        gymId: values.role === 'user' ? values.gymId : null,
+        gymId: values.gymId,
       });
       
       toast({
@@ -132,40 +117,6 @@ export function RegisterForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="role"
-          render={({ field }) => (
-            <FormItem className="space-y-3">
-              <FormLabel>Register as a...</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className="flex items-center space-x-4"
-                >
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="user" />
-                    </FormControl>
-                    <FormLabel className="font-normal">
-                      User
-                    </FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="gym-owner" />
-                    </FormControl>
-                    <FormLabel className="font-normal">
-                      Gym Owner
-                    </FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <FormField
           control={form.control}
           name="username"
@@ -218,32 +169,29 @@ export function RegisterForm() {
             </FormItem>
           )}
         />
-
-        {role === 'user' && (
-            <FormField
-                control={form.control}
-                name="gymId"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Select Your Gym</FormLabel>
-                         <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFetchingGyms}>
-                            <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={isFetchingGyms ? "Loading gyms..." : "Select a gym"} />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {gyms.map(gym => (
-                                    <SelectItem key={gym.id} value={gym.id}>{gym.name}</SelectItem>
-                                ))}
-                                {!isFetchingGyms && gyms.length === 0 && <p className="p-2 text-sm text-muted-foreground">No gyms available.</p>}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
-        )}
+        <FormField
+            control={form.control}
+            name="gymId"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Select Your Gym</FormLabel>
+                     <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFetchingGyms}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder={isFetchingGyms ? "Loading gyms..." : "Select a gym"} />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {gyms.map(gym => (
+                                <SelectItem key={gym.id} value={gym.id}>{gym.name}</SelectItem>
+                            ))}
+                            {!isFetchingGyms && gyms.length === 0 && <p className="p-2 text-sm text-muted-foreground">No gyms available.</p>}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
         
         <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
           {isLoading ? <Loader2 className="animate-spin" /> : 'Register'}
