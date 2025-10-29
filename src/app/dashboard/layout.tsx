@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { useUser } from '@/hooks/use-user.tsx';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { MobileHeader } from '@/components/dashboard/mobile-header';
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
@@ -40,6 +41,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
             </SidebarContent>
         </Sidebar>
         <SidebarInset>
+            <MobileHeader />
             <div className="p-4 sm:p-6 lg:p-8">
                 {children}
             </div>
