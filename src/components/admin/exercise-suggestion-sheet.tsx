@@ -13,12 +13,78 @@ interface ExerciseSuggestionSheetProps {
 }
 
 const exerciseLibrary = {
-    "Chest": ["Bench Press", "Push-ups", "Dumbbell Flyes", "Incline Press", "Cable Crossover"],
-    "Back": ["Pull-ups", "Deadlifts", "Bent-over Rows", "Lat Pulldowns", "T-Bar Rows"],
-    "Legs": ["Squats", "Lunges", "Leg Press", "Calf Raises", "Hamstring Curls"],
-    "Shoulders": ["Overhead Press", "Lateral Raises", "Front Raises", "Shrugs", "Arnold Press"],
-    "Arms": ["Bicep Curls", "Tricep Dips", "Hammer Curls", "Tricep Pushdowns", "Preacher Curls"],
-    "Core": ["Plank", "Crunches", "Leg Raises", "Russian Twists", "Ab Rollout"],
+    "Chest": [
+        "Bench Press (Flat)",
+        "Incline Bench Press",
+        "Decline Bench Press",
+        "Dumbbell Flyes (Flat/Incline)",
+        "Push-Ups",
+        "Chest Dips",
+        "Cable Crossovers",
+        "Machine Chest Press"
+    ],
+    "Back": [
+        "Pull-Ups / Chin-Ups",
+        "Lat Pulldown (Wide / Close grip)",
+        "Barbell Rows",
+        "Dumbbell Rows",
+        "Deadlifts",
+        "T-Bar Rows",
+        "Seated Cable Rows",
+        "Hyperextensions (Lower back)"
+    ],
+    "Shoulders": [
+        "Overhead Press (Barbell/Dumbbell)",
+        "Arnold Press",
+        "Lateral Raises",
+        "Front Raises",
+        "Rear Delt Flyes",
+        "Shrugs (Traps)",
+        "Upright Rows"
+    ],
+    "Biceps": [
+        "Barbell Curl",
+        "Dumbbell Curl",
+        "Hammer Curl",
+        "Concentration Curl",
+        "Preacher Curl",
+        "Cable Curl"
+    ],
+    "Triceps": [
+        "Close Grip Bench Press",
+        "Tricep Dips",
+        "Tricep Pushdown (Cable)",
+        "Overhead Dumbbell Extension",
+        "Skull Crushers",
+        "Kickbacks"
+    ],
+    "Legs": [
+        "Squats (Barbell / Bodyweight)",
+        "Leg Press",
+        "Lunges",
+        "Leg Extensions",
+        "Leg Curls",
+        "Romanian Deadlift",
+        "Calf Raises"
+    ],
+    "Abs / Core": [
+        "Crunches",
+        "Leg Raises",
+        "Plank",
+        "Bicycle Crunches",
+        "Russian Twists",
+        "Mountain Climbers",
+        "Hanging Leg Raise",
+        "Cable Crunch"
+    ],
+    "Cardio": [
+        "Treadmill Running",
+        "Cycling",
+        "Rowing Machine",
+        "Jump Rope",
+        "Stair Climber",
+        "HIIT (High Intensity Interval Training)"
+    ]
 };
 
 export function ExerciseSuggestionSheet({ isOpen, setIsOpen, onSelectExercise }: ExerciseSuggestionSheetProps) {
@@ -63,4 +129,3 @@ export function ExerciseSuggestionSheet({ isOpen, setIsOpen, onSelectExercise }:
         </Sheet>
     );
 }
-
