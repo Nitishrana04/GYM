@@ -33,7 +33,34 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 4: Key Feature - User Authentication
+## Slide 4: Data Model & ER Diagram
+
+- **Database:** Firestore is used as the NoSQL database.
+- **Key Collections:** The main collections are `users`, `gyms`, and `redemptionRequests`. User-specific data like workout history is stored in sub-collections.
+
+**ER Diagram:**
+```
++------------------+ 1      M +----------------------+
+|       Gyms       |<----------(member_of)----|        Users         |
+|------------------|                          |----------------------|
+| PK gymId         |                          | PK uid               |
+|    name          |------(owned_by)----1>     |    username          |
+|    ownerId (FK)  |                          |    role (user, admin)  |
++------------------+                          |    points, level     |
+                                              |    gymId (FK)        |
+                                              +----------------------+
+                                                         |
+                                        +----------------+----------------+
+                                        |                |                |
+                                   1..N |           1..N |           1..N |
+                           +--------------+  +-------------+  +--------------------+
+                           | workoutHistory |  | dietHistory |  | redemptionRequests |
+                           +--------------+  +-------------+  +--------------------+
+```
+
+---
+
+## Slide 5: Key Feature - User Authentication
 
 - Secure login and registration functionality using Firebase Authentication.
 - Separate registration and login pages for a clean user flow.
@@ -42,7 +69,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 5: Key Feature - The User Dashboard
+## Slide 6: Key Feature - The User Dashboard
 
 - A central hub for users to view their daily plans, track stats, and engage with the community.
 - Displays key information like current level, points balance, and fitness goal.
@@ -51,7 +78,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 6: Key Feature - Daily Quests & Diet Tracking
+## Slide 7: Key Feature - Daily Quests & Diet Tracking
 
 - Users receive daily workout and diet plans assigned by an administrator.
 - Interactive checklist for workouts and a simple logging system for diet.
@@ -61,7 +88,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 7: Key Feature - AI-Powered Fitness Coach
+## Slide 8: Key Feature - AI-Powered Fitness Coach
 
 - An integrated generative AI chat coach that provides real-time fitness and diet advice.
 - The AI understands conversation history to give contextual and motivating responses.
@@ -71,7 +98,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 8: Key Feature - Points & Redemption System
+## Slide 9: Key Feature - Points & Redemption System
 
 - A complete end-to-end system for earning and redeeming points.
 - Users can redeem points for cash via UPI, creating a tangible reward for their efforts.
@@ -81,7 +108,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 9: Key Feature - Comprehensive Admin Dashboard
+## Slide 10: Key Feature - Comprehensive Admin Dashboard
 
 - A secure, role-based backend for application management.
 - Provides at-a-glance statistics on total users, active users, and the total points in the system.
@@ -90,7 +117,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 10: Key Feature - User Management & Progress Tracking
+## Slide 11: Key Feature - User Management & Progress Tracking
 
 - Admins can view a list of all users, their levels, points, and activity status.
 - A detailed user progress page shows an individual's full workout history, diet logs, and redemption history.
@@ -99,7 +126,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 11: Key Feature - Redemption Approval System
+## Slide 12: Key Feature - Redemption Approval System
 
 - A critical security feature where admins must manually approve or reject user redemption requests.
 - The dashboard displays a queue of pending requests with all necessary details (user, amount, UPI ID).
@@ -108,7 +135,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 12: Challenges & Solutions
+## Slide 13: Challenges & Solutions
 
 - **Challenge:** Real-time data synchronization across the app.
 - **Solution:** Implemented an efficient state management hook (`useUser`) that automatically re-fetches data after key actions.
@@ -121,7 +148,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 13: Future Steps
+## Slide 14: Future Steps
 
 - **User Testing:** Gather feedback from test users to refine the user experience.
 - **UI/UX Polishing:** Further enhance the visual design and ensure consistency across the application.
@@ -130,7 +157,7 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 14: Conclusion & Thank You
+## Slide 15: Conclusion & Thank You
 
 - **Successfully developed a feature-complete, gamified fitness application.**
 - **Met all initial project objectives, including AI integration and a full administrative backend.**
