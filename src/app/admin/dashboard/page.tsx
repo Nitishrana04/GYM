@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Table,
@@ -14,7 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Users, UserCheck, UserX, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Shield, Coins, Hourglass, CheckCircle, XCircle, Gem, Building } from 'lucide-react';
+import { MoreHorizontal, Users, UserCheck, Send, LogOut, Loader2, Gamepad2, Bell, Flame, Coins, Hourglass, CheckCircle, XCircle, Gem, Building } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -92,67 +92,72 @@ export default function AdminDashboardPage() {
   const [bulkNotificationMessage, setBulkNotificationMessage] = useState('');
   const { toast } = useToast();
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Fetch all users and gyms in parallel
-      const usersCollection = collection(db, 'users');
-      const gymsCollection = collection(db, 'gyms');
-      
-      const usersSnapshot = await getDocs(usersCollection);
-      const gymsSnapshot = await getDocs(gymsCollection);
-      
-      const usersList = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as User));
-      
-      // Create a map of user IDs to usernames for easy lookup
-      const userMap = new Map(usersList.map(u => [u.uid, u.username]));
+        // Fetch all users first, as other data depends on it
+        const usersCollection = collection(db, 'users');
+        const usersSnapshot = await getDocs(usersCollection);
+        const usersList = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as User));
+        setUsers(usersList);
 
-      // Process gyms and enrich with owner name and member count
-      const gymsList = gymsSnapshot.docs.map(doc => {
-          const gymData = doc.data();
-          const members = usersList.filter(u => u.gymId === doc.id && u.role !== 'gym-owner');
-          return {
-              id: doc.id,
-              name: gymData.name,
-              ownerId: gymData.ownerId,
-              ownerName: userMap.get(gymData.ownerId) || 'N/A',
-              memberCount: members.length
-          };
-      });
+        const userMap = new Map(usersList.map(u => [u.uid, u.username]));
 
-      setUsers(usersList);
-      setGyms(gymsList);
-
-      // Fetch pending redemption requests
-      const requestsCollection = collection(db, 'redemptionRequests');
-      const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
-      getDocs(requestsQuery).then(requestsSnapshot => {
-         const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
-        setRedemptionRequests(requestsList);
-      }).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-          path: requestsCollection.path,
-          operation: 'list',
+        // Now fetch gyms and enrich them
+        const gymsCollection = collection(db, 'gyms');
+        const gymsSnapshot = await getDocs(gymsCollection);
+        const gymsList = gymsSnapshot.docs.map(doc => {
+            const gymData = doc.data();
+            const members = usersList.filter(u => u.gymId === doc.id && u.role !== 'gym-owner');
+            return {
+                id: doc.id,
+                name: gymData.name,
+                ownerId: gymData.ownerId,
+                ownerName: userMap.get(gymData.ownerId) || 'N/A',
+                memberCount: members.length
+            };
         });
-        errorEmitter.emit('permission-error', permissionError);
-        setRedemptionRequests([]);
-      });
+        setGyms(gymsList);
+
+        // Finally, fetch pending redemption requests
+        const requestsCollection = collection(db, 'redemptionRequests');
+        const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
+        
+        getDocs(requestsQuery).then(requestsSnapshot => {
+            const requestsList = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RedemptionRequest));
+            setRedemptionRequests(requestsList);
+        }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: requestsCollection.path,
+                operation: 'list',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            setRedemptionRequests([]);
+        });
       
-    } catch(error) {
+    } catch (error) {
         console.error("Error fetching dashboard data:", error);
         toast({
             variant: "destructive",
             title: "Failed to load dashboard",
-            description: "Could not fetch required data. Please check console for errors."
-        })
+            description: "Could not fetch required data. Please check console for errors and Firestore rules."
+        });
+        
+        if (error instanceof Error && error.message.includes('permission-denied')) {
+             const permissionError = new FirestorePermissionError({
+                path: 'users or gyms',
+                operation: 'list',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
     } finally {
         setIsLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [fetchDashboardData]);
   
   const handleOpenDialog = (user: User, dialog: 'notify' | 'generate') => {
     setSelectedUser(user);
