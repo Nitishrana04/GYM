@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Users, TrendingUp, Coins, MoreHorizontal, Flame, Bell, Send, Building } from 'lucide-react';
+import { Loader2, Users, TrendingUp, Coins, MoreHorizontal, Flame, Bell, Send, Building, Lock, Sparkles, AlertTriangle } from 'lucide-react';
 import { useUser } from '@/hooks/use-user.tsx';
 import type { UserProfile } from '@/hooks/use-user.tsx';
 import { AdminStatCard } from '@/components/admin/admin-stat-card';
@@ -23,15 +23,18 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GeneratePlanDialog } from '@/components/admin/generate-plan-dialog';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function GymOwnerDashboardPage() {
-  const { user, gym } = useUser();
+  const { user, gym, profile } = useUser();
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [bulkNotificationMessage, setBulkNotificationMessage] = useState('');
   const { toast } = useToast();
   const [isGeneratePlanDialogOpen, setIsGeneratePlanDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+
+  const isPrimeMember = profile?.subscription === 'gym-prime';
 
   useEffect(() => {
     const fetchMembers = async () => {
@@ -71,6 +74,19 @@ export default function GymOwnerDashboardPage() {
   }, [user, gym]);
   
   const handleOpenDialog = (user: UserProfile) => {
+    if (!isPrimeMember) {
+        toast({
+            variant: "destructive",
+            title: "Prime Feature",
+            description: "AI plan generation is available on the Gym Prime plan.",
+            action: (
+                <Button asChild variant="secondary" size="sm">
+                    <Link href="/gym-owner/subscription">Upgrade Now</Link>
+                </Button>
+            )
+        });
+        return;
+    }
     setSelectedUser(user);
     setIsGeneratePlanDialogOpen(true);
   }
@@ -165,6 +181,19 @@ export default function GymOwnerDashboardPage() {
             <AdminStatCard title="Total Points in Gym" value={totalPoints.toLocaleString()} icon={Coins} description="Sum of all member points" />
         </div>
 
+        {!isPrimeMember && (
+            <Alert variant="destructive" className="border-yellow-400/50 text-yellow-400 [&>svg]:text-yellow-400">
+                <Sparkles className="h-4 w-4" />
+                <AlertTitle>Upgrade to Gym Prime</AlertTitle>
+                <AlertDescription>
+                    Unlock AI-powered plan generation for your members to provide personalized coaching.
+                     <Button variant="link" asChild className="p-0 h-auto ml-1 text-yellow-400">
+                        <Link href="/gym-owner/subscription">Upgrade Now</Link>
+                    </Button>
+                </AlertDescription>
+            </Alert>
+        )}
+
         <Card>
             <CardHeader>
                 <CardTitle>Member Management</CardTitle>
@@ -210,7 +239,10 @@ export default function GymOwnerDashboardPage() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                    <DropdownMenuItem onClick={() => handleOpenDialog(member)}>Generate Plan</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleOpenDialog(member)}>
+                                                        {!isPrimeMember && <Lock size={12} className="mr-2" />}
+                                                        Generate Plan
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/gym-owner/members/${member.uid}`}>View Progress</Link>
                                                     </DropdownMenuItem>

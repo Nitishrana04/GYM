@@ -27,7 +27,7 @@ export type SubscriptionPlan = {
     priceInr: number;
     features: string[];
     cta: string;
-    variant: 'bronze' | 'silver' | 'gold';
+    variant: 'bronze' | 'silver' | 'gold' | 'gym-free' | 'gym-prime';
 }
 
 interface PaymentDialogProps {

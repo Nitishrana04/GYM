@@ -63,7 +63,7 @@ export function GymOwnerRegisterForm() {
         goal: "Manage Gym",
         createdAt: serverTimestamp(),
         role: 'gym-owner',
-        subscription: "gold", // Gym owners get Gold by default
+        subscription: "gym-free", // Gym owners start with a free plan
         gymId: user.uid, // The gym's ID will be the owner's UID
       });
 

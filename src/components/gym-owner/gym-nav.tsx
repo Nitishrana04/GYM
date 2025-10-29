@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Dumbbell, LogOut, Building, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, Dumbbell, LogOut, Building, Settings, Gem } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarFooter } from '@/components/ui/sidebar';
 import { useUser } from '@/hooks/use-user.tsx';
 
@@ -53,6 +53,14 @@ export function GymNav() {
               <Link href='/gym-owner/profile'>
                 <Settings />
                 <span>Gym Profile</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={pathname === '/gym-owner/subscription'} tooltip={{children: 'Subscription', side: "right"}}>
+              <Link href='/gym-owner/subscription'>
+                <Gem />
+                <span>Subscription</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
