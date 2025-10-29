@@ -95,7 +95,6 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
     try {
-        // Fetch all users first, as other data depends on it
         const usersCollection = collection(db, 'users');
         const usersSnapshot = await getDocs(usersCollection);
         const usersList = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as User));
@@ -103,7 +102,6 @@ export default function AdminDashboardPage() {
 
         const userMap = new Map(usersList.map(u => [u.uid, u.username]));
 
-        // Now fetch gyms and enrich them
         const gymsCollection = collection(db, 'gyms');
         const gymsSnapshot = await getDocs(gymsCollection);
         const gymsList = gymsSnapshot.docs.map(doc => {
@@ -119,7 +117,6 @@ export default function AdminDashboardPage() {
         });
         setGyms(gymsList);
 
-        // Finally, fetch pending redemption requests
         const requestsCollection = collection(db, 'redemptionRequests');
         const requestsQuery = query(requestsCollection, where('status', '==', 'pending'), orderBy('requestedAt', 'desc'));
         
@@ -275,7 +272,7 @@ export default function AdminDashboardPage() {
   return (
     <>
       <div className="container mx-auto px-4 py-8 space-y-8">
-        <header className="flex justify-between items-center">
+        <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
             <div>
                 <h1 className="text-4xl font-bold tracking-tighter">Super Admin Dashboard</h1>
                 <p className="text-muted-foreground mt-2">Oversee the entire Level Up Fitness ecosystem.</p>
@@ -288,7 +285,7 @@ export default function AdminDashboardPage() {
             </Button>
         </header>
         
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <AdminStatCard title="Total Gyms" value={totalGyms.toString()} icon={Building} />
           <AdminStatCard title="Total Users" value={totalRegularUsers.toString()} icon={Users} description="Excludes gym owners" />
           <AdminStatCard title="Active Users (24h)" value={activeUsers.toString()} icon={UserCheck} description={`${totalRegularUsers > 0 ? Math.round((activeUsers/totalRegularUsers) * 100) : 0}% of all users`} />
@@ -301,6 +298,7 @@ export default function AdminDashboardPage() {
                 <CardDescription>Review and approve or reject user point redemption requests.</CardDescription>
             </CardHeader>
             <CardContent>
+              <div className="w-full overflow-x-auto">
                 {isLoading ? (
                     <div className="flex justify-center items-center h-24"><Loader2 className="h-6 w-6 animate-spin" /></div>
                 ) : redemptionRequests.length > 0 ? (
@@ -332,6 +330,7 @@ export default function AdminDashboardPage() {
                 ) : (
                     <p className="text-center text-sm text-muted-foreground py-4">No pending redemption requests.</p>
                 )}
+              </div>
             </CardContent>
         </Card>
 
@@ -345,6 +344,7 @@ export default function AdminDashboardPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
+                      <div className="w-full overflow-x-auto">
                         {isLoading ? (
                         <div className="flex justify-center items-center h-48">
                             <Loader2 className="h-8 w-8 animate-spin" />
@@ -377,6 +377,7 @@ export default function AdminDashboardPage() {
                             </TableBody>
                         </Table>
                         )}
+                      </div>
                     </CardContent>
                 </Card>
 
@@ -388,6 +389,7 @@ export default function AdminDashboardPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
+                      <div className="w-full overflow-x-auto">
                         {isLoading ? (
                         <div className="flex justify-center items-center h-48">
                             <Loader2 className="h-8 w-8 animate-spin" />
@@ -452,6 +454,7 @@ export default function AdminDashboardPage() {
                         </TableBody>
                         </Table>
                         )}
+                        </div>
                     </CardContent>
                 </Card>
             </div>
@@ -540,8 +543,8 @@ export default function AdminDashboardPage() {
                                                 rows={4}
                                             />
                                         </div>
-                                        <div className="flex items-center justify-between">
-                                            <div className="w-1/2">
+                                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                            <div className="w-full sm:w-1/2">
                                                 <Label htmlFor="template-select">Use a template</Label>
                                                 <Select onValueChange={(value) => value && setBulkNotificationMessage(notificationTemplates[value as keyof typeof notificationTemplates])}>
                                                     <SelectTrigger id="template-select">
@@ -554,7 +557,7 @@ export default function AdminDashboardPage() {
                                                     </SelectContent>
                                                 </Select>
                                             </div>
-                                            <Button onClick={onSendBulkNotification}><Send className="mr-2 h-4 w-4"/>Send to All Users</Button>
+                                            <Button onClick={onSendBulkNotification} className="w-full sm:w-auto"><Send className="mr-2 h-4 w-4"/>Send to All Users</Button>
                                         </div>
                                     </CardContent>
                                 </Card>

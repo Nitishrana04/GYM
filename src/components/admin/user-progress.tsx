@@ -50,7 +50,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
         <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center gap-4">
                 <Avatar className="h-16 w-16">
@@ -101,6 +101,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
                     <CardDescription>Full history of all completed workouts.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <div className="w-full overflow-x-auto">
                   {workout.length > 0 ? (
                     <Table>
                         <TableHeader>
@@ -130,6 +131,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
                   ) : (
                     <p className="text-muted-foreground text-center">No workout history found.</p>
                   )}
+                  </div>
                 </CardContent>
             </Card>
 
@@ -158,6 +160,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
                     <CardDescription>History of all points redemptions.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <div className="w-full overflow-x-auto">
                   {redemptions.length > 0 ? (
                     <Table>
                         <TableHeader>
@@ -178,6 +181,7 @@ export function UserProgress({ user, workout, diet, redemptions }: UserProgressP
                   ) : (
                     <p className="text-muted-foreground text-center">No redemption history found.</p>
                   )}
+                  </div>
                 </CardContent>
             </Card>
         </div>

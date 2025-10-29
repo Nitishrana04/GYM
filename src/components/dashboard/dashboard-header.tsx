@@ -11,7 +11,7 @@ export function DashboardHeader() {
 
     if (loading) {
         return (
-             <header className="flex flex-wrap items-center justify-between gap-4">
+             <header className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-16 w-16 border-2 border-accent">
                          <AvatarFallback><Loader2 className="animate-spin" /></AvatarFallback>
@@ -21,7 +21,7 @@ export function DashboardHeader() {
                         <p className="text-muted-foreground">Loading your data...</p>
                     </div>
                 </div>
-                 <div className="flex items-center gap-2 p-3 bg-card border rounded-lg">
+                 <div className="flex items-center gap-2 p-3 bg-card border rounded-lg self-stretch sm:self-auto">
                     <Coins className="h-6 w-6 text-yellow-400" />
                     <span className="text-xl font-bold"><Loader2 className="animate-spin h-5 w-5"/></span>
                     <span className="text-sm text-muted-foreground">Points</span>
@@ -31,7 +31,7 @@ export function DashboardHeader() {
     }
 
     return (
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
                 <Avatar className="h-16 w-16 border-2 border-accent">
                     <AvatarImage src={`https://picsum.photos/seed/${user?.uid}/100/100`} alt="User Avatar" data-ai-hint="warrior avatar" />
@@ -47,7 +47,7 @@ export function DashboardHeader() {
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-2 p-3 bg-card border rounded-lg">
+            <div className="flex items-center gap-2 p-3 bg-card border rounded-lg self-stretch sm:self-auto">
                 <Coins className="h-6 w-6 text-yellow-400" />
                 <span className="text-xl font-bold">{profile?.points?.toLocaleString() || 0}</span>
                 <span className="text-sm text-muted-foreground">Points</span>
