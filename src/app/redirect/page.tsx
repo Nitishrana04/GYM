@@ -3,10 +3,10 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/hooks/use-user.tsx';
+import { UserProvider, useUser } from '@/hooks/use-user.tsx';
 import { Loader2 } from 'lucide-react';
 
-export default function RedirectPage() {
+function Redirector() {
   const { profile, loading, gym } = useUser();
   const router = useRouter();
 
@@ -49,4 +49,13 @@ export default function RedirectPage() {
       </div>
     </div>
   );
+}
+
+
+export default function RedirectPage() {
+    return (
+        <UserProvider>
+            <Redirector />
+        </UserProvider>
+    )
 }
