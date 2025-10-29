@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dumbbell, Utensils, Sparkles, Loader2, Salad, CheckCircle2 } from 'lucide-react';
+import { Dumbbell, Utensils, Sparkles, Loader2, Salad, CheckCircle2, Lock } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
@@ -40,6 +40,7 @@ interface GeneratePlanDialogProps {
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
     user: User | null;
+    isPrime?: boolean;
 }
 
 // Mock data for assigned plans - in a real app, this would be fetched
@@ -58,7 +59,7 @@ function formatDate(date: Date) {
     return `${year}-${month}-${day}`;
 }
 
-export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDialogProps) {
+export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: GeneratePlanDialogProps) {
     const [isGenerating, setIsGenerating] = useState(false);
     const [isAssigning, setIsAssigning] = useState(false);
     const [workoutPlan, setWorkoutPlan] = useState('');
@@ -68,7 +69,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
     const { toast } = useToast();
 
     const handleGenerateWorkout = async () => {
-        if (!user) return;
+        if (!user || !isPrime) return;
         setIsGenerating(true);
         try {
             const result = await generatePlan({
@@ -92,7 +93,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
     }
     
     const handleGenerateDiet = async () => {
-        if (!user) return;
+        if (!user || !isPrime) return;
         setIsGenerating(true);
          try {
             const result = await generatePlan({
@@ -207,6 +208,26 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         return <button ref={buttonRef} {...dayRender.buttonProps} />;
     }
 
+    const aiButton = (onClick: () => void) => (
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                     <div className="w-full">
+                        <Button onClick={onClick} disabled={isGenerating || !isPrime} className="w-full">
+                            {isGenerating ? <Loader2 className="animate-spin"/> : !isPrime ? <Lock className="mr-2 h-4 w-4" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                            Generate with AI
+                        </Button>
+                     </div>
+                </TooltipTrigger>
+                {!isPrime && (
+                    <TooltipContent>
+                        <p>Upgrade to Prime to use AI generation.</p>
+                    </TooltipContent>
+                )}
+            </Tooltip>
+        </TooltipProvider>
+    );
+
 
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -236,9 +257,9 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                 </div>
                 <div className="md:col-span-2">
                     <DialogHeader>
-                        <DialogTitle>Generate Plan for {user?.username}</DialogTitle>
+                        <DialogTitle>Assign Plan for {user?.username}</DialogTitle>
                         <DialogDescription>
-                            Use AI to create a personalized workout and diet plan for the selected date.
+                            Create a workout and/or diet plan for the selected date. Use AI for faster generation (Prime feature).
                         </DialogDescription>
                     </DialogHeader>
                     
@@ -255,12 +276,9 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                                     <span className="font-medium text-foreground">Goal:</span> {user?.goal} | <span className="font-medium text-foreground">Level:</span> {user?.level}
                                 </p>
                             </div>
-                            <Button onClick={handleGenerateWorkout} disabled={isGenerating} className="w-full">
-                                {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
-                                Generate Workout Plan
-                            </Button>
+                            {aiButton(handleGenerateWorkout)}
                             <Textarea 
-                                placeholder="AI-generated workout plan will appear here..."
+                                placeholder="Manually type workout plan here... e.g.,- Bench Press (3x10) [15pts]..."
                                 value={workoutPlan}
                                 onChange={(e) => setWorkoutPlan(e.target.value)}
                                 rows={8}
@@ -282,12 +300,9 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
                                     </div>
                                 </RadioGroup>
                             </div>
-                            <Button onClick={handleGenerateDiet} disabled={isGenerating} className="w-full">
-                                {isGenerating ? <Loader2 className="animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
-                                Generate Diet Plan
-                            </Button>
+                            {aiButton(handleGenerateDiet)}
                             <Textarea 
-                                placeholder="AI-generated diet plan will appear here..."
+                                placeholder="Manually type diet plan here... e.g., Breakfast: Oats..."
                                 value={dietPlan}
                                 onChange={(e) => setDietPlan(e.target.value)}
                                 rows={8}
@@ -307,5 +322,3 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user }: GeneratePlanDial
         </Dialog>
     );
 }
-
-    

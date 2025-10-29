@@ -74,19 +74,6 @@ export default function GymOwnerDashboardPage() {
   }, [user, gym]);
   
   const handleOpenDialog = (user: UserProfile) => {
-    if (!isPrimeMember) {
-        toast({
-            variant: "destructive",
-            title: "Prime Feature",
-            description: "AI plan generation is available on the Gym Prime plan.",
-            action: (
-                <Button asChild variant="secondary" size="sm">
-                    <Link href="/gym-owner/subscription">Upgrade Now</Link>
-                </Button>
-            )
-        });
-        return;
-    }
     setSelectedUser(user);
     setIsGeneratePlanDialogOpen(true);
   }
@@ -186,7 +173,7 @@ export default function GymOwnerDashboardPage() {
                 <Sparkles className="h-4 w-4" />
                 <AlertTitle>Upgrade to Gym Prime</AlertTitle>
                 <AlertDescription>
-                    Unlock AI-powered plan generation for your members to provide personalized coaching.
+                    Unlock AI-powered plan generation for your members to provide personalized coaching. Manual plan assignment is still available.
                      <Button variant="link" asChild className="p-0 h-auto ml-1 text-yellow-400">
                         <Link href="/gym-owner/subscription">Upgrade Now</Link>
                     </Button>
@@ -240,8 +227,8 @@ export default function GymOwnerDashboardPage() {
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuItem onClick={() => handleOpenDialog(member)}>
-                                                        {!isPrimeMember && <Lock size={12} className="mr-2" />}
-                                                        Generate Plan
+                                                        {!isPrimeMember && <Sparkles size={12} className="mr-2" />}
+                                                        Assign Plan
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/gym-owner/members/${member.uid}`}>View Progress</Link>
@@ -336,6 +323,7 @@ export default function GymOwnerDashboardPage() {
         isOpen={isGeneratePlanDialogOpen}
         setIsOpen={setIsGeneratePlanDialogOpen}
         user={selectedUser}
+        isPrime={isPrimeMember}
        />
     </>
   );
