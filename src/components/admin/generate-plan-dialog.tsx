@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dumbbell, Utensils, Sparkles, Loader2, Salad, CheckCircle2, Lock } from 'lucide-react';
+import { Dumbbell, Utensils, Sparkles, Loader2, Salad, CheckCircle2, Lock, BookMarked } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { generatePlan } from '@/ai/flows/planner';
+import { ExerciseSuggestionSheet } from './exercise-suggestion-sheet';
 
 
 type User = {
@@ -67,6 +68,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: 
     const [dietType, setDietType] = useState<'veg' | 'non-veg'>('veg');
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
     const { toast } = useToast();
+    const [isSuggestionSheetOpen, setIsSuggestionSheetOpen] = useState(false);
 
     const handleGenerateWorkout = async () => {
         if (!user || !isPrime) return;
@@ -163,6 +165,10 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: 
             setIsAssigning(false);
         }
     }
+
+    const handleSelectExercise = (exerciseString: string) => {
+        setWorkoutPlan(prev => prev ? `${prev}${exerciseString}` : exerciseString);
+    }
     
     function CustomDay(props: DayProps) {
         const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -230,6 +236,7 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: 
 
 
     return (
+        <>
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-4xl grid-cols-1 md:grid-cols-3">
                 <div className="md:col-span-1 p-4 flex flex-col items-center">
@@ -276,9 +283,15 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: 
                                     <span className="font-medium text-foreground">Goal:</span> {user?.goal} | <span className="font-medium text-foreground">Level:</span> {user?.level}
                                 </p>
                             </div>
-                            {aiButton(handleGenerateWorkout)}
+                            <div className="grid grid-cols-2 gap-2">
+                                {aiButton(handleGenerateWorkout)}
+                                <Button variant="outline" onClick={() => setIsSuggestionSheetOpen(true)}>
+                                    <BookMarked className="mr-2 h-4 w-4" />
+                                    Browse Exercises
+                                </Button>
+                            </div>
                             <Textarea 
-                                placeholder="Manually type workout plan here... e.g.,- Bench Press (3x10) [15pts]..."
+                                placeholder="Manually type workout plan here... e.g.,- Bench Press (3x10) [15pts]... or browse exercises"
                                 value={workoutPlan}
                                 onChange={(e) => setWorkoutPlan(e.target.value)}
                                 rows={8}
@@ -320,5 +333,11 @@ export function GeneratePlanDialog({ isOpen, setIsOpen, user, isPrime = true }: 
                 </div>
             </DialogContent>
         </Dialog>
+        <ExerciseSuggestionSheet 
+            isOpen={isSuggestionSheetOpen}
+            setIsOpen={setIsSuggestionSheetOpen}
+            onSelectExercise={handleSelectExercise}
+        />
+        </>
     );
 }
