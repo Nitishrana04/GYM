@@ -39,10 +39,8 @@ export function LoginForm() {
 
     try {
         await signInWithEmailAndPassword(auth, values.email, values.password);
-        // On successful sign-in, Firebase's onAuthStateChanged listener in useUser
-        // will trigger, fetch the profile, and handle routing.
-        // We just need to navigate to a protected route to kickstart the process.
-        router.push('/dashboard');
+        // On successful sign-in, redirect to the central routing page
+        router.push('/redirect');
 
     } catch (error: any) {
         let errorMessage = "Invalid credentials. Please try again.";
