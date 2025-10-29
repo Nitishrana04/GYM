@@ -38,33 +38,11 @@ export function LoginForm() {
     setIsLoading(true);
 
     try {
-        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-        const user = userCredential.user;
-
-        const userDocRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userDocRef);
-
-        if (userDoc.exists()) {
-            const userData = userDoc.data();
-            if (userData?.role === 'admin') {
-                router.push('/admin/dashboard');
-            } else if (userData?.role === 'gym-owner') {
-                const gymDocRef = doc(db, 'gyms', user.uid);
-                const gymDoc = await getDoc(gymDocRef);
-                if (gymDoc.exists()) {
-                    router.push('/gym-owner/dashboard');
-                } else {
-                    // This can happen if gym creation failed during registration
-                    router.push('/gym-owner/create-gym');
-                }
-            } else {
-                router.push('/dashboard');
-            }
-        } else {
-            // This case should ideally not happen if registration is successful
-            console.warn("User authenticated but no profile found. Redirecting to default dashboard.");
-            router.push('/dashboard');
-        }
+        await signInWithEmailAndPassword(auth, values.email, values.password);
+        // On successful sign-in, Firebase's onAuthStateChanged listener in useUser
+        // will trigger, fetch the profile, and handle routing.
+        // We just need to navigate to a protected route to kickstart the process.
+        router.push('/dashboard');
 
     } catch (error: any) {
         let errorMessage = "Invalid credentials. Please try again.";
