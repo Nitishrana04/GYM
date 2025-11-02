@@ -157,7 +157,15 @@ A Gamified, AI-Powered Fitness Application
 
 ---
 
-## Slide 15: Conclusion & Thank You
+## Slide 15: Deployment & Publishing
+
+- The application has been configured for a production build.
+- Build errors have been resolved, and dependencies are finalized.
+- The project is ready to be deployed to a cloud hosting service like Firebase App Hosting.
+
+---
+
+## Slide 16: Conclusion & Thank You
 
 - **Successfully developed a feature-complete, gamified fitness application.**
 - **Met all initial project objectives, including AI integration and a full administrative backend.**
